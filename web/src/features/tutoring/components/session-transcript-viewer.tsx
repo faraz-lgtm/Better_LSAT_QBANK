@@ -279,8 +279,8 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
   }
 
   return (
-    <div className={cn("overflow-hidden rounded-[14px] border border-[#e4e9f2]", className)}>
-      <div className="flex flex-col gap-3 border-b border-[#e4e9f2] bg-[#f7f9fc] px-[18px] py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className={cn("overflow-hidden rounded-[14px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)]", className)}>
+      <div className="flex flex-col gap-3 border-b border-[var(--greyscale-100)] bg-[var(--greyscale-25)] px-[18px] py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-bold tracking-[0.02em] text-[var(--primary)]">SESSION TRANSCRIPT</p>
           <h3 className="mt-1 text-[18px] font-bold leading-[1.35] text-[var(--color-student-heading)]">
@@ -318,7 +318,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
       </div>
 
       {transcript.recordingUrl ? (
-        <div className="border-b border-[#e4e9f2] bg-[#0b1220] px-[18px] py-4">
+        <div className="border-b border-[var(--greyscale-100)] bg-[#0b1220] px-[18px] py-4">
           <video
             ref={videoRef}
             className="mx-auto max-h-[420px] w-full rounded-[10px]"
@@ -330,7 +330,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
           </video>
         </div>
       ) : transcript.zoomShareUrl ? (
-        <div className="border-b border-[#e4e9f2] bg-[#f7f9fc] px-[18px] py-4">
+        <div className="border-b border-[var(--greyscale-100)] bg-[var(--greyscale-25)] px-[18px] py-4">
           <p className="text-sm text-[var(--color-student-heading)]">
             In-app video is not available for this session. You can watch the Zoom cloud recording
             instead.
@@ -347,7 +347,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
       ) : null}
 
       <div className="grid lg:grid-cols-[277px_1fr]">
-        <aside className="border-b border-[#e4e9f2] bg-[#fbfcfe] p-[18px] lg:border-b-0 lg:border-r">
+        <aside className="border-b border-[var(--greyscale-100)] bg-[var(--greyscale-25)] p-[18px] lg:border-b-0 lg:border-r">
           <p className="text-xs font-bold tracking-[0.02em] text-[var(--color-student-heading)]">Key takeaways</p>
           {transcript.takeaways.length > 0 ? (
             <ul className="mt-3 space-y-2.5">
@@ -372,7 +372,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
         </aside>
 
         <div className="flex flex-col gap-3.5 p-[18px]">
-          <div className="border-b border-[#dfe1e7] pb-1.5 pt-4">
+          <div className="border-b border-[var(--greyscale-100)] pb-1.5 pt-4">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -416,13 +416,13 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                   }
                 }}
               >
-                <div className="absolute top-[10px] right-0 left-0 h-1.5 rounded-full bg-[#eceff3]" />
+                <div className="absolute top-[10px] right-0 left-0 h-1.5 rounded-full bg-[var(--greyscale-100)] dark:bg-[var(--greyscale-50)]" />
                 <div
                   className="absolute top-[10px] left-0 h-1.5 rounded-full bg-[var(--primary)]"
                   style={{ width: `${progressPct}%` }}
                 />
                 <div
-                  className="absolute top-1 size-3.5 rounded-full border-2 border-white bg-[var(--primary)] shadow-sm"
+                  className="absolute top-1 size-3.5 rounded-full border-2 border-[var(--greyscale-0)] bg-[var(--primary)] shadow-sm"
                   style={{ left: `calc(${progressPct}% - 7px)` }}
                   aria-hidden
                 />
@@ -444,10 +444,10 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                       className={cn(
                         "absolute top-1.5 size-3.5 rounded-full border-2",
                         active
-                          ? "border-white bg-[var(--primary)]"
+                          ? "border-[var(--greyscale-0)] bg-[var(--primary)]"
                           : segment.kind === "action"
-                            ? "border-[#b45309] bg-[#fff7ed]"
-                            : "border-[var(--primary)] bg-white",
+                            ? "border-[#b45309] bg-[#fff7ed] dark:border-[#fdba74] dark:bg-[#3d2a1a]"
+                            : "border-[var(--primary)] bg-[var(--greyscale-0)]",
                       )}
                       style={{ left: `calc(${leftPct}% - 7px)` }}
                     />
@@ -471,10 +471,10 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                       "min-h-[34px] rounded-full border px-3 py-2 text-[12px] font-semibold",
                       active
                         ? isAction
-                          ? "border-[#b45309] bg-[#b45309] text-white"
+                          ? "border-[#b45309] bg-[#b45309] text-white dark:border-[#fdba74] dark:bg-[#b45309]"
                           : "border-[var(--primary)] bg-[var(--primary)] text-white"
                         : isAction
-                          ? "border-[#fed7aa] bg-[#fff7ed] text-[#b45309]"
+                          ? "border-[#fed7aa] bg-[#fff7ed] text-[#b45309] dark:border-[#5c3d1a] dark:bg-[#3d2a1a] dark:text-[#fdba74]"
                           : "border-[var(--primary-0)] bg-[var(--greyscale-0)] text-[var(--primary)]",
                     )}
                   >
@@ -495,7 +495,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search this transcript…"
-                className="rounded-[10px] border-[#d5deec] pl-9"
+                className="rounded-[10px] border-[var(--greyscale-100)] pl-9"
               />
             </div>
             <span className="shrink-0 text-xs font-bold tracking-[0.02em] text-[var(--greyscale-500)]">
@@ -518,7 +518,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                   }}
                   className={cn(
                     "flex cursor-pointer gap-3 rounded-[10px] px-1 py-0.5 transition-colors",
-                    active ? "bg-[var(--primary-25)]" : "hover:bg-[#f7f9fc]",
+                    active ? "bg-[var(--primary-25)]" : "hover:bg-[var(--greyscale-25)]",
                   )}
                   onClick={() => seekToTimeLabel(line.time)}
                 >

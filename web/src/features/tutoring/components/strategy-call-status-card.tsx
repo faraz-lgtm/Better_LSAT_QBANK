@@ -16,7 +16,7 @@ type StrategyCallStatusCardProps = {
 }
 
 const stroke = {
-  stroke: "#0E47A1",
+  stroke: "currentColor",
   strokeWidth: 1.275,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
@@ -95,11 +95,11 @@ function DetailIcon({ name }: { name: IconName }) {
 function Detail({ label, value, icon }: DetailItem) {
   return (
     <div className="flex items-start gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-[#e1e8f3] bg-[var(--greyscale-0)]">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] text-[var(--primary)]">
         <DetailIcon name={icon} />
       </div>
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-xs leading-[15.6px] text-[#55657f]">{label}</p>
+        <p className="text-xs leading-[15.6px] text-[var(--greyscale-500)]">{label}</p>
         <p className="text-[15px] font-semibold leading-[19.5px] text-[var(--color-student-heading)]">
           {value}
         </p>
@@ -132,15 +132,15 @@ function StrategyCallStatusCard({ session, onReschedule, onJoin }: StrategyCallS
 
   return (
     <section
-      className="w-full rounded-[20px] border border-[#dbe5f3] bg-[var(--greyscale-0)] p-[30px]"
+      className="w-full rounded-[20px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] p-[30px]"
       data-testid="strategy-call-status-card"
       data-completed={completed ? "true" : "false"}
     >
       <div className="flex flex-wrap gap-2">
-        <span className="inline-flex h-[34px] items-center rounded-[14px] bg-[#ddf3e7] px-4 text-xs font-bold tracking-[0.02em] text-[#0b6b3a]">
+        <span className="inline-flex h-[34px] items-center rounded-[14px] bg-[#ddf3e7] px-4 text-xs font-bold tracking-[0.02em] text-[#0b6b3a] dark:bg-[#1a3430] dark:text-[#40c4aa]">
           {completed ? "✓ Call completed" : "✓ Call confirmed"}
         </span>
-        <span className="inline-flex h-[34px] items-center rounded-[14px] bg-[var(--primary-0)] px-4 text-xs font-semibold tracking-[0.02em] text-[#0e47a1]">
+        <span className="inline-flex h-[34px] items-center rounded-[14px] bg-[var(--primary-0)] px-4 text-xs font-semibold tracking-[0.02em] text-[var(--primary)]">
           {completed ? "Free call used" : "Your 1 free call"}
         </span>
       </div>
@@ -150,7 +150,7 @@ function StrategyCallStatusCard({ session, onReschedule, onJoin }: StrategyCallS
           ? "You've already had your free strategy call."
           : "Your free strategy call is booked."}
       </h2>
-      <p className="max-w-[1014px] text-sm leading-normal tracking-[0.02em] text-[#55657f]">
+      <p className="max-w-[1014px] text-sm leading-normal tracking-[0.02em] text-[var(--greyscale-500)]">
         {completed
           ? "The free strategy call is one per student, so there isn't another one to book here."
           : email
@@ -160,7 +160,7 @@ function StrategyCallStatusCard({ session, onReschedule, onJoin }: StrategyCallS
 
       <div className="pt-6">
         <div className="rounded-2xl border border-[var(--primary-25)] p-6">
-          <div className="grid grid-cols-1 gap-5 rounded-xl border border-[#e1e8f3] bg-[#f6f9fe] p-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 rounded-xl border border-[var(--greyscale-100)] bg-[var(--greyscale-25)] p-5 sm:grid-cols-2 lg:grid-cols-3">
             {details.map((item) => (
               <Detail key={item.label} {...item} />
             ))}

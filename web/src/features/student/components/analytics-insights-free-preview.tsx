@@ -68,8 +68,10 @@ function EmptyOverviewStatCard({
 }) {
   return (
     <article className="flex min-w-0 flex-col gap-[5px] rounded-[16px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] p-6">
-      <p className="m-0 text-sm font-semibold leading-[1.5] tracking-[0.28px] text-[#64748b]">{label}</p>
-      <p className="m-0 text-[32px] font-black leading-[1.25] text-[var(--greyscale-100)]" aria-hidden>
+      <p className="m-0 text-sm font-semibold leading-[1.5] tracking-[0.28px] text-[var(--greyscale-500)]">
+        {label}
+      </p>
+      <p className="m-0 text-[32px] font-black leading-[1.25] text-[var(--greyscale-300)]" aria-hidden>
         ---
       </p>
       {showBar ? (
@@ -85,7 +87,7 @@ function EmptyOverviewStatCard({
 function OverviewEmptyPracticePanel() {
   return (
     <section className="flex w-full flex-col items-center gap-3 rounded-[16px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] px-8 py-14">
-      <div className="flex size-14 items-center justify-center rounded-[14px] bg-[#e4ecfb]">
+      <div className="flex size-14 items-center justify-center rounded-[14px] bg-[var(--primary-25)]">
         <img
           src={`${INSIGHTS_OVERVIEW_FIGMA}/empty-chart-icon.svg`}
           alt=""
@@ -95,10 +97,10 @@ function OverviewEmptyPracticePanel() {
           draggable={false}
         />
       </div>
-      <h3 className="m-0 text-center text-xl font-bold leading-normal text-[#0b1f4d]">
+      <h3 className="m-0 text-center text-xl font-bold leading-normal text-[var(--color-student-heading)]">
         Start practicing to see your data
       </h3>
-      <p className="m-0 max-w-[460px] text-center text-sm leading-[21px] text-[#475569]">
+      <p className="m-0 max-w-[460px] text-center text-sm leading-[21px] text-[var(--greyscale-500)]">
         Your scores, section averages and performance history will appear here once you complete a
         diagnostic, drill, section or PrepTest.
       </p>
@@ -151,9 +153,11 @@ function SectionsEmptyKindSwitcher() {
         >
           <div className="flex items-center gap-3">
             <SectionInitialBadge section={card.id} variant="compact" />
-            <span className="text-base font-semibold leading-[1.35] text-[#64748b]">{card.title}</span>
+            <span className="text-base font-semibold leading-[1.35] text-[var(--greyscale-500)]">
+              {card.title}
+            </span>
           </div>
-          <p className="m-0 mt-1.5 pl-11 text-sm font-normal leading-[1.5] tracking-[0.28px] text-[var(--greyscale-100)]">
+          <p className="m-0 mt-1.5 pl-11 text-sm font-normal leading-[1.5] tracking-[0.28px] text-[var(--greyscale-300)]">
             ---
           </p>
         </div>
