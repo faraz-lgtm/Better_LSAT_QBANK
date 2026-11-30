@@ -1,5 +1,5 @@
 import { mapAmeliaBookingPayload } from '../_shared/amelia-client.ts'
-import { ameliaUtcDateTimeToIso } from './tutoring.mapper.ts'
+import { AMELIA_SITE_TIME_ZONE, ameliaBookingDateTimeToIso } from './tutoring.mapper.ts'
 import type { TutoringRepository, TutoringSessionStatus } from './tutoring.repository.ts'
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -88,7 +88,7 @@ export function resolveAmeliaBookingTimeZone(payload: unknown): string {
   ])
   if (direct) return direct
 
-  return 'America/New_York'
+  return AMELIA_SITE_TIME_ZONE
 }
 
 export function createAmeliaWebhookService(deps: { repository: TutoringRepository }) {
@@ -186,8 +186,8 @@ export function createAmeliaWebhookService(deps: { repository: TutoringRepositor
         amelia_provider_id: mapped.providerId,
         tutor_name: mapped.tutorName,
         focus: mapped.focus,
-        starts_at: ameliaUtcDateTimeToIso(bookingStart),
-        ends_at: mapped.bookingEnd ? ameliaUtcDateTimeToIso(mapped.bookingEnd) : null,
+        starts_at: ameliaBookingDateTimeToIso(bookingStart),
+        ends_at: mapped.bookingEnd ? ameliaBookingDateTimeToIso(mapped.bookingEnd) : null,
         timezone: timeZone,
         status,
         zoom_meeting_id: mapped.zoomMeetingId,

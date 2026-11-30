@@ -3,8 +3,9 @@ import type { AmeliaEnv } from '../_shared/amelia-env.ts'
 import { createZoomClient } from '../_shared/zoom-client.ts'
 import { parseZoomEnv } from '../_shared/zoom-env.ts'
 import {
+  AMELIA_SITE_TIME_ZONE,
+  ameliaBookingDateTimeToIso,
   ameliaLocalDateTimeToIso,
-  ameliaUtcDateTimeToIso,
   mapFreeStrategyCallDto,
   mapSessionRowToDto,
   mapTodoRowToDto,
@@ -115,7 +116,7 @@ export function createTutoringService(deps: {
       const providerId = input.providerId ?? env.defaultProviderId
       if (!providerId) throw new Error('Amelia providerId required (set AMELIA_DEFAULT_PROVIDER_ID)')
 
-      const timeZone = input.timeZone ?? 'America/New_York'
+      const timeZone = input.timeZone ?? AMELIA_SITE_TIME_ZONE
       const result = await client.createBooking({
         bookingStart: input.bookingStart,
         serviceId: env.defaultServiceId,
@@ -133,11 +134,11 @@ export function createTutoringService(deps: {
         await repository.setAmeliaCustomerId(userId, result.customerId)
       }
 
-      // Amelia returns bookingStart/End as UTC; client input is wall time in timeZone.
+      // Amelia returns bookingStart/End as site (Toronto) wall times; client input is wall time in timeZone.
       const startsAt = result.bookingStart
-        ? ameliaUtcDateTimeToIso(result.bookingStart)
+        ? ameliaBookingDateTimeToIso(result.bookingStart)
         : ameliaLocalDateTimeToIso(input.bookingStart, timeZone)
-      const endsAt = result.bookingEnd ? ameliaUtcDateTimeToIso(result.bookingEnd) : null
+      const endsAt = result.bookingEnd ? ameliaBookingDateTimeToIso(result.bookingEnd) : null
 
       const session = await repository.upsertSession({
         user_id: userId,
@@ -167,7 +168,7 @@ export function createTutoringService(deps: {
       if (!session) throw new Error('Session not found')
       if (!session.amelia_booking_id) throw new Error('Session is missing Amelia booking id')
 
-      const timeZone = input.timeZone ?? session.timezone ?? 'America/New_York'
+      const timeZone = input.timeZone ?? session.timezone ?? AMELIA_SITE_TIME_ZONE
       const result = await client.rescheduleBooking({
         bookingId: session.amelia_booking_id,
         bookingStart: input.bookingStart,
@@ -175,10 +176,10 @@ export function createTutoringService(deps: {
       })
 
       const startsAt = result.bookingStart
-        ? ameliaUtcDateTimeToIso(result.bookingStart)
+        ? ameliaBookingDateTimeToIso(result.bookingStart)
         : ameliaLocalDateTimeToIso(input.bookingStart, timeZone)
       const endsAt = result.bookingEnd
-        ? ameliaUtcDateTimeToIso(result.bookingEnd)
+        ? ameliaBookingDateTimeToIso(result.bookingEnd)
         : session.ends_at
 
       const updated = await repository.upsertSession({

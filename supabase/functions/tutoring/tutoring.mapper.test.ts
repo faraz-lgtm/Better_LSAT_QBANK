@@ -1,18 +1,20 @@
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts'
 import {
+  ameliaBookingDateTimeToIso,
   ameliaLocalDateTimeToIso,
-  ameliaUtcDateTimeToIso,
   buildTranscriptSegments,
   findTranscriptTimeForPhrase,
   mapFreeStrategyCallDto,
+  mapSessionRowToDto,
   mapTranscriptJsonToViewer,
 } from './tutoring.mapper.ts'
 import type { TutoringSessionRow } from './tutoring.repository.ts'
 
-Deno.test('ameliaUtcDateTimeToIso treats Amelia bookingStart as UTC', () => {
-  // Dec 8 1:00 AM Asia/Karachi = Dec 7 20:00 UTC — Amelia sends the UTC wall time.
-  assertEquals(ameliaUtcDateTimeToIso('2026-12-07 20:00'), '2026-12-07T20:00:00.000Z')
-  assertEquals(ameliaUtcDateTimeToIso('2026-12-07T20:00:00Z'), '2026-12-07T20:00:00.000Z')
+Deno.test('ameliaBookingDateTimeToIso treats Amelia bookingStart as Toronto wall time', () => {
+  // Dec 11 8:00 PM America/Toronto (EST) = Dec 12 01:00 UTC = Dec 12 6:00 AM Asia/Karachi.
+  // Zoom meeting 87936466519 start_time was 2026-12-12T01:00:00Z for Amelia "2026-12-11 20:00".
+  assertEquals(ameliaBookingDateTimeToIso('2026-12-11 20:00'), '2026-12-12T01:00:00.000Z')
+  assertEquals(ameliaBookingDateTimeToIso('2026-12-11 20:00:00'), '2026-12-12T01:00:00.000Z')
 })
 
 Deno.test('ameliaLocalDateTimeToIso interprets client wall time in timezone', () => {
@@ -22,12 +24,30 @@ Deno.test('ameliaLocalDateTimeToIso interprets client wall time in timezone', ()
   )
 })
 
+Deno.test('mapSessionRowToDto shows Karachi wall time for corrected UTC instant', () => {
+  const row = {
+    id: 's1',
+    focus: '15-Minute Free Strategy Call',
+    starts_at: '2026-12-12T01:00:00.000Z',
+    ends_at: '2026-12-12T01:15:00.000Z',
+    timezone: 'Asia/Karachi',
+    status: 'scheduled',
+    tutor_name: 'Mustafa Siddiqui',
+    join_url: 'https://zoom.example/j/1',
+    transcript_status: 'none',
+    recording_status: 'none',
+  } as TutoringSessionRow
+  const dto = mapSessionRowToDto(row, new Date('2026-11-30T00:00:00.000Z'))
+  assertEquals(dto.whenLabel.includes('6:00 AM'), true)
+  assertEquals(dto.whenLabel.includes('Dec 12'), true)
+})
+
 Deno.test('mapFreeStrategyCallDto shows Karachi wall time for UTC instant', () => {
   const row = {
     id: 's1',
     focus: '15-Minute Free Strategy Call',
-    starts_at: '2026-12-07T20:00:00.000Z',
-    ends_at: '2026-12-07T20:15:00.000Z',
+    starts_at: '2026-12-12T01:00:00.000Z',
+    ends_at: '2026-12-12T01:15:00.000Z',
     timezone: 'Asia/Karachi',
     status: 'scheduled',
     tutor_name: 'Maya Chen',
@@ -36,8 +56,8 @@ Deno.test('mapFreeStrategyCallDto shows Karachi wall time for UTC instant', () =
     recording_status: 'none',
   } as TutoringSessionRow
   const dto = mapFreeStrategyCallDto(row, 'a@b.com', new Date('2026-11-23T00:00:00.000Z'))
-  assertEquals(dto.dateLabel.includes('Dec 8'), true)
-  assertEquals(dto.timeLabel.startsWith('1:00 AM'), true)
+  assertEquals(dto.dateLabel.includes('Dec 12'), true)
+  assertEquals(dto.timeLabel.startsWith('6:00 AM'), true)
 })
 
 Deno.test('findTranscriptTimeForPhrase matches keyword-rich lines', () => {
