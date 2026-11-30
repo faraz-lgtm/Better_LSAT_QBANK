@@ -47,6 +47,13 @@ export type FreeStrategyCallDto = {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
+/**
+ * WordPress / Amelia site timezone for old.betterlsat.com.
+ * Amelia API + webhook `bookingStart` / `bookingEnd` are wall times in this zone
+ * (not UTC) — confirmed against Zoom meeting `start_time`.
+ */
+export const AMELIA_SITE_TIME_ZONE = 'America/Toronto'
+
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return '?'
@@ -54,7 +61,12 @@ function initials(name: string): string {
   return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
 }
 
+function resolveDisplayTimeZone(timeZone: string | null): string {
+  return timeZone?.trim() || AMELIA_SITE_TIME_ZONE
+}
+
 function formatWhenLabel(startsAt: string, timeZone: string | null): string {
+  const tz = resolveDisplayTimeZone(timeZone)
   try {
     const d = new Date(startsAt)
     return new Intl.DateTimeFormat('en-US', {
@@ -63,10 +75,30 @@ function formatWhenLabel(startsAt: string, timeZone: string | null): string {
       day: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
-      timeZone: timeZone || undefined,
+      timeZone: tz,
     }).format(d)
   } catch {
     return startsAt
+  }
+}
+
+function zonedDateParts(startsAt: string, timeZone: string | null): { month: string; day: string } {
+  const tz = resolveDisplayTimeZone(timeZone)
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      timeZone: tz,
+    }).formatToParts(new Date(startsAt))
+    const month = parts.find((p) => p.type === 'month')?.value ?? ''
+    const day = parts.find((p) => p.type === 'day')?.value ?? ''
+    return { month, day }
+  } catch {
+    const starts = new Date(startsAt)
+    return {
+      month: MONTHS[starts.getUTCMonth()] ?? '',
+      day: String(starts.getUTCDate()),
+    }
   }
 }
 
@@ -75,6 +107,7 @@ export function mapSessionRowToDto(row: TutoringSessionRow, now = new Date()): T
   const tutorName = row.tutor_name?.trim() || 'Tutor'
   const focus = row.focus?.trim() || 'Tutoring session'
   const upcoming = starts.getTime() >= now.getTime() - 15 * 60 * 1000 && row.status === 'scheduled'
+  const { month, day } = zonedDateParts(row.starts_at, row.timezone)
   return {
     id: row.id,
     tutorName,
@@ -87,16 +120,16 @@ export function mapSessionRowToDto(row: TutoringSessionRow, now = new Date()): T
     recordingStatus: row.recording_status,
     transcriptStatus: row.transcript_status,
     action: upcoming && row.join_url ? 'join' : 'reschedule',
-    month: MONTHS[starts.getUTCMonth()] ?? '',
-    day: String(starts.getUTCDate()),
+    month,
+    day,
     whenLabel: formatWhenLabel(row.starts_at, row.timezone),
-    dateLabel: `${MONTHS[starts.getUTCMonth()] ?? ''} ${starts.getUTCDate()}`,
+    dateLabel: `${month} ${day}`,
     title: focus,
   }
 }
 
 function formatStrategyDateLabel(startsAt: string, timeZone: string | null): string {
-  const tz = timeZone?.trim() || 'America/New_York'
+  const tz = resolveDisplayTimeZone(timeZone)
   try {
     return new Intl.DateTimeFormat('en-US', {
       weekday: 'short',
@@ -115,7 +148,7 @@ function formatStrategyTimeLabel(
   endsAt: string | null,
   timeZone: string | null,
 ): string {
-  const tz = timeZone?.trim() || 'America/New_York'
+  const tz = resolveDisplayTimeZone(timeZone)
   try {
     const start = new Date(startsAt)
     const time = new Intl.DateTimeFormat('en-US', {
@@ -144,7 +177,7 @@ function normalizeGmtOffset(raw: string): string {
 }
 
 function formatTimezoneLabel(timeZone: string | null, at: string): string {
-  const tz = timeZone?.trim() || 'America/New_York'
+  const tz = resolveDisplayTimeZone(timeZone)
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: tz,
@@ -433,21 +466,24 @@ export function mapTodoRowToDto(row: TutoringSessionTodoRow): TutoringTodoDto {
 }
 
 /**
- * Amelia appointment `bookingStart` / `bookingEnd` are stored as UTC wall times
- * (`YYYY-MM-DD HH:mm`). Customer `timeZone` is for display only — do not re-apply it.
+ * @deprecated Amelia bookingStart/End from API/webhooks are site-local, not UTC.
+ * Prefer {@link ameliaBookingDateTimeToIso}.
  */
 export function ameliaUtcDateTimeToIso(utcDateTime: string): string {
-  const trimmed = utcDateTime.trim()
-  const withT = trimmed.includes('T') ? trimmed : trimmed.replace(' ', 'T')
-  const withoutZ = withT.replace(/Z$/i, '')
-  const normalized = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(withoutZ)
-    ? `${withoutZ}:00`
-    : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(withoutZ)
-      ? withoutZ.slice(0, 19)
-      : withoutZ
-  const ms = Date.parse(`${normalized}Z`)
-  if (Number.isNaN(ms)) return new Date().toISOString()
-  return new Date(ms).toISOString()
+  return ameliaBookingDateTimeToIso(utcDateTime)
+}
+
+/**
+ * Convert Amelia API/webhook `bookingStart` / `bookingEnd` (`YYYY-MM-DD HH:mm`)
+ * to a real UTC instant. Those fields are WordPress-site wall times
+ * ({@link AMELIA_SITE_TIME_ZONE}), not UTC — Zoom `start_time` matches the
+ * Toronto interpretation, not a literal `…Z` parse.
+ */
+export function ameliaBookingDateTimeToIso(
+  bookingDateTime: string,
+  siteTimeZone: string = AMELIA_SITE_TIME_ZONE,
+): string {
+  return ameliaLocalDateTimeToIso(bookingDateTime, siteTimeZone)
 }
 
 /** Interpret a wall-clock time in `timeZone` (e.g. slots the client picked). */

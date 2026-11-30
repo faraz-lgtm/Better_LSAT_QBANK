@@ -27,8 +27,8 @@ Deno.test('resolveAmeliaBookingTimeZone reads customer zone from bookings[].info
   )
 })
 
-Deno.test('resolveAmeliaBookingTimeZone falls back to America/New_York', () => {
-  assertEquals(resolveAmeliaBookingTimeZone({ data: { appointment: {} } }), 'America/New_York')
+Deno.test('resolveAmeliaBookingTimeZone falls back to America/Toronto', () => {
+  assertEquals(resolveAmeliaBookingTimeZone({ data: { appointment: {} } }), 'America/Toronto')
 })
 
 Deno.test('Amelia Booking Completed payload creates a session for the booking customer', async () => {
@@ -84,9 +84,10 @@ Deno.test('Amelia Booking Completed payload creates a session for the booking cu
   assertEquals(savedSessionInput.amelia_booking_id, 99)
   assertEquals(savedSessionInput.zoom_meeting_id, '85950926952')
   assertEquals(savedSessionInput.timezone, 'Asia/Karachi')
-  // Amelia bookingStart is UTC; customer timeZone is display-only (10:00Z → 3:00 PM Karachi).
-  assertEquals(savedSessionInput.starts_at, '2026-12-08T10:00:00.000Z')
-  assertEquals(savedSessionInput.ends_at, '2026-12-08T10:15:00.000Z')
+  // Amelia bookingStart is America/Toronto wall time (EST in Dec): 10:00 → 15:00Z.
+  // Customer timeZone is display-only (15:00Z → 8:00 PM Karachi).
+  assertEquals(savedSessionInput.starts_at, '2026-12-08T15:00:00.000Z')
+  assertEquals(savedSessionInput.ends_at, '2026-12-08T15:15:00.000Z')
 })
 
 Deno.test('Amelia booking status payload cancels an existing session', async () => {
