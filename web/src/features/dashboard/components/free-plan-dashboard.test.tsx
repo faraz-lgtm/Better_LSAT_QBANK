@@ -143,7 +143,7 @@ describe("FreePlanDashboard", () => {
     expect(screen.queryByText("Needs improvement")).not.toBeInTheDocument()
 
     const skeletons = screen.getAllByTestId("locked-metric-skeleton")
-    expect(skeletons).toHaveLength(10)
+    expect(skeletons).toHaveLength(9)
     for (const skeleton of skeletons) {
       expect(skeleton.textContent).toBe("")
     }

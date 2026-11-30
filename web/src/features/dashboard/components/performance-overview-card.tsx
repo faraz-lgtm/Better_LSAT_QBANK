@@ -20,7 +20,7 @@ function PerformanceOverviewCard({ overview }: PerformanceOverviewCardProps) {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {overview.metrics.map((metric) => (
           <div key={metric.id} className="flex min-w-0 flex-col gap-1.5 p-4">
             <p className="text-xs tracking-[0.24px] text-[var(--greyscale-500)]">{metric.label}</p>

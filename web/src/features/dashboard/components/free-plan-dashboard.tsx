@@ -33,12 +33,11 @@ const LOCKED_STAT_CARDS = [
 ] as const
 
 const LOCKED_PERFORMANCE_METRICS = [
+  { id: "best-score", label: "Best Score", skeletonWidthClass: "w-10" },
   { id: "avg-score", label: "Avg Score", skeletonWidthClass: "w-10" },
   { id: "percentile", label: "Percentile", skeletonWidthClass: "w-10" },
   { id: "avg-lr", label: "Average LR", skeletonWidthClass: "w-10" },
   { id: "avg-rc", label: "Average RC", skeletonWidthClass: "w-10" },
-  { id: "questions-drilled", label: "Questions Drilled", skeletonWidthClass: "w-10" },
-  { id: "drilled-accuracy", label: "Drilled Accuracy", skeletonWidthClass: "w-10" },
 ] as const
 
 const CONTINUE_LEARNING_MODULES = [
@@ -444,7 +443,7 @@ function FreePlanLockedPerformanceOverview() {
         </p>
       </div>
 
-      <div className="mt-[18.75px] grid grid-cols-2 gap-px overflow-hidden bg-[var(--greyscale-100)] sm:grid-cols-3 xl:grid-cols-6">
+      <div className="mt-[18.75px] grid grid-cols-2 gap-px overflow-hidden bg-[var(--greyscale-100)] sm:grid-cols-3 lg:grid-cols-5">
         {LOCKED_PERFORMANCE_METRICS.map((metric) => (
           <div key={metric.id} className="flex min-w-0 flex-col gap-1.5 bg-[var(--greyscale-0)] p-4">
             <p className="m-0 text-xs tracking-[0.24px] text-[var(--greyscale-500)]">{metric.label}</p>

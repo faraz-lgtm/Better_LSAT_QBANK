@@ -98,6 +98,23 @@ function formatMissedAverage(value: number | null): string {
   return rounded > 0 ? `-${rounded}` : String(rounded)
 }
 
+function formatPercentileOrdinal(value: number | null): string {
+  if (value == null || !Number.isFinite(value)) return "—"
+  const rounded = Math.round(value)
+  const v = rounded % 100
+  if (v >= 11 && v <= 13) return `${rounded}th`
+  switch (rounded % 10) {
+    case 1:
+      return `${rounded}st`
+    case 2:
+      return `${rounded}nd`
+    case 3:
+      return `${rounded}rd`
+    default:
+      return `${rounded}th`
+  }
+}
+
 export function mapOverviewToPerformance(overview: AnalyticsOverview): DashboardPerformanceOverview {
   return {
     practiceTestCount: overview.completedPrepTestCount,
@@ -111,6 +128,11 @@ export function mapOverviewToPerformance(overview: AnalyticsOverview): Dashboard
         id: "avg-score",
         label: "Avg Score",
         value: overview.averageScaledScore != null ? String(Math.round(overview.averageScaledScore)) : "—",
+      },
+      {
+        id: "percentile",
+        label: "Percentile",
+        value: formatPercentileOrdinal(overview.averagePercentile),
       },
       {
         id: "avg-lr",
