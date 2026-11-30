@@ -35,7 +35,7 @@ const sectionCopy: Record<
 }
 
 const selectCardClassName =
-  "w-full min-w-0 flex-1 gap-[12px] rounded-[18px] border border-[var(--greyscale-100)] bg-[var(--greyscale-25)] p-[24px] shadow-[0px_5px_5px_rgba(13,13,18,0.04),0px_4px_4px_rgba(13,13,18,0.02)] [&_p:first-child]:text-[16px] [&_p:first-child]:font-semibold [&_p:first-child]:leading-[1.5] [&_p:first-child]:tracking-[0.32px]"
+  "w-full min-w-0 flex-1 gap-[12px] rounded-[18px] border border-[var(--greyscale-100)] bg-[var(--greyscale-25)] p-[24px] shadow-[0px_5px_5px_rgba(13,13,18,0.04),0px_4px_4px_rgba(13,13,18,0.02)] dark:border-[var(--greyscale-300)] [&_p:first-child]:text-[16px] [&_p:first-child]:font-semibold [&_p:first-child]:leading-[1.5] [&_p:first-child]:tracking-[0.32px]"
 
 type PracticeSectionStartCardProps = {
   sectionType: SectionType

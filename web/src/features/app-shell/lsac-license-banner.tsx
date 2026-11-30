@@ -22,8 +22,10 @@ function LsacLicenseBanner({ className = "" }: { className?: string }) {
         draggable={false}
       />
       <div className="min-w-0 flex-1">
-        <p className="m-0 text-sm font-bold leading-[1.35] text-[#0e2a5c]">Official LSAC licensed prep</p>
-        <p className="m-0 pt-0.5 text-xs leading-[1.5] tracking-[0.28px] text-[#4a5b78]">
+        <p className="m-0 text-sm font-bold leading-[1.35] text-[var(--color-student-heading)]">
+          Official LSAC licensed prep
+        </p>
+        <p className="m-0 pt-0.5 text-xs leading-[1.5] tracking-[0.28px] text-[var(--greyscale-500)]">
           Practice questions and sections on betterLSAT are licensed from the Law School Admission
           Council.
         </p>

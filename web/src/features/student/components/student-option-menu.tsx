@@ -12,9 +12,9 @@ type StudentOptionMenuVariant = "default" | "surface"
 
 const closedTriggerClass: Record<StudentOptionMenuVariant, string> = {
   default:
-    "border-[var(--greyscale-100)] bg-[var(--greyscale-0)] text-[var(--color-student-heading)] hover:border-[color:var(--primary-100)]",
+    "border-[var(--greyscale-100)] bg-[var(--greyscale-0)] text-[var(--color-student-heading)] hover:border-[color:var(--primary-100)] dark:border-[var(--greyscale-300)]",
   surface:
-    "border-[var(--greyscale-100)] bg-[var(--greyscale-0)] text-[var(--color-student-heading)] hover:border-[color:var(--primary-100)]",
+    "border-[var(--greyscale-100)] bg-[var(--greyscale-0)] text-[var(--color-student-heading)] hover:border-[color:var(--primary-100)] dark:border-[var(--greyscale-300)]",
 }
 
 type StudentOptionMenuProps<T extends string> = {

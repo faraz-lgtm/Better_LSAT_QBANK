@@ -31,9 +31,9 @@ type TodoListSectionProps = {
 }
 
 const PRESET_TAG_CLASS: Record<string, string> = {
-  Homework: "bg-[#fff4e8] text-[#b45309]",
+  Homework: "bg-[#fff4e8] text-[#b45309] dark:bg-[#3d2a1a] dark:text-[#fdba74]",
   "Session prep": "bg-[var(--primary-25)] text-[var(--primary)]",
-  Review: "bg-[#ddf3e7] text-[#17996f]",
+  Review: "bg-[#ddf3e7] text-[#17996f] dark:bg-[#1a3430] dark:text-[#40c4aa]",
   Setup: "bg-[var(--greyscale-50)] text-[var(--greyscale-500)]",
 }
 
@@ -137,7 +137,7 @@ function TodoListSection({
   }
 
   return (
-    <section className="rounded-[16px] border border-[#e4e9f2] bg-[var(--greyscale-0)] p-6">
+    <section className="rounded-[16px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-[18px] font-bold leading-[1.35] text-[var(--color-student-heading)]">To-Do List</h2>
@@ -165,18 +165,18 @@ function TodoListSection({
         </div>
       </div>
 
-      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#e4e9f2]">
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[var(--greyscale-100)] dark:bg-[var(--greyscale-50)]">
         <div className="h-full rounded-full bg-[var(--primary)] transition-all" style={{ width: `${progress}%` }} />
       </div>
 
       {loading ? (
         <p className="mt-4 text-sm text-[var(--greyscale-500)]">Loading to-dos…</p>
       ) : !sessionId ? (
-        <p className="mt-4 rounded-[12px] border border-dashed border-[#d5deec] px-4 py-8 text-center text-sm text-[var(--greyscale-500)]">
+        <p className="mt-4 rounded-[12px] border border-dashed border-[var(--greyscale-100)] px-4 py-8 text-center text-sm text-[var(--greyscale-500)]">
           Select a past session with a transcript to view its to-do list.
         </p>
       ) : todos.length === 0 ? (
-        <p className="mt-4 rounded-[12px] border border-dashed border-[#d5deec] px-4 py-8 text-center text-sm text-[var(--greyscale-500)]">
+        <p className="mt-4 rounded-[12px] border border-dashed border-[var(--greyscale-100)] px-4 py-8 text-center text-sm text-[var(--greyscale-500)]">
           No tasks yet. Add a task, or wait for the Zoom meeting summary next steps.
         </p>
       ) : (
@@ -185,8 +185,8 @@ function TodoListSection({
             <li
               key={todo.id}
               className={cn(
-                "flex items-start gap-3 rounded-[12px] border border-[#e4e9f2] px-4 py-3.5",
-                todo.done && "bg-[#f7f9fc]",
+                "flex items-start gap-3 rounded-[12px] border border-[var(--greyscale-100)] px-4 py-3.5",
+                todo.done && "bg-[var(--greyscale-25)]",
               )}
             >
               <Checkbox
@@ -225,7 +225,7 @@ function TodoListSection({
                 {canEdit ? (
                   <button
                     type="button"
-                    className="inline-flex size-8 items-center justify-center rounded-[8px] text-[var(--greyscale-500)] hover:bg-[#f3f6fb] hover:text-[var(--primary)]"
+                    className="inline-flex size-8 items-center justify-center rounded-[8px] text-[var(--greyscale-500)] hover:bg-[var(--greyscale-25)] hover:text-[var(--primary)]"
                     aria-label={`Edit ${todo.title}`}
                     onClick={() => openEditDialog(todo)}
                   >
@@ -248,9 +248,9 @@ function TodoListSection({
         {/* Only mount content while open — avoids ghost overlay covering the page. */}
         {dialogOpen ? (
           <DialogContent
-            className="z-50 flex w-full max-w-[520px] flex-col gap-0 overflow-hidden rounded-[16px] border border-[#e4e9f2] bg-[var(--greyscale-0)] p-0 shadow-lg sm:max-w-[520px]"
+            className="z-50 flex w-full max-w-[520px] flex-col gap-0 overflow-hidden rounded-[16px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] p-0 shadow-lg sm:max-w-[520px]"
           >
-            <DialogHeader className="flex-row items-start justify-between space-y-0 border-b border-[#e4e9f2] px-[22px] py-[18px] text-left">
+            <DialogHeader className="flex-row items-start justify-between space-y-0 border-b border-[var(--greyscale-100)] px-[22px] py-[18px] text-left">
               <div className="flex flex-col gap-0.5">
                 <DialogTitle className="text-[18px] font-bold leading-[1.35] tracking-normal text-[var(--color-student-heading)]">
                   {isEditing ? "Edit Task" : "Add Task"}
@@ -264,7 +264,7 @@ function TodoListSection({
               <DialogClose asChild>
                 <button
                   type="button"
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#f3f6fb] text-[var(--greyscale-500)] hover:bg-[#e8eef7]"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--greyscale-25)] text-[var(--greyscale-500)] hover:bg-[var(--greyscale-50)]"
                   aria-label="Close"
                 >
                   <X className="size-4" aria-hidden />
@@ -275,14 +275,14 @@ function TodoListSection({
             <div className="flex flex-col gap-4 px-[22px] py-5">
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-bold tracking-[0.02em] text-[var(--color-student-heading)]">
-                  <span className="text-[#b91c1c]">*</span> Task
+                  <span className="text-[#b91c1c] dark:text-[#f87171]">*</span> Task
                 </span>
                 <input
                   type="text"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
                   placeholder="e.g. Drill 10 Parallel Reasoning questions"
-                  className="h-11 w-full rounded-[10px] border border-[#d5deec] bg-[var(--greyscale-0)] px-3 text-sm tracking-[0.02em] text-[var(--color-student-heading)] outline-none placeholder:text-[rgba(14,42,92,0.5)] focus:border-[var(--primary)]"
+                  className="h-11 w-full rounded-[10px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] px-3 text-sm tracking-[0.02em] text-[var(--color-student-heading)] outline-none placeholder:text-[var(--greyscale-400)] focus:border-[var(--primary)]"
                   disabled={saving}
                   autoFocus
                 />
@@ -298,7 +298,7 @@ function TodoListSection({
                     value={category}
                     onChange={(event) => setCategory(event.target.value)}
                     placeholder="Homework"
-                    className="h-11 w-full rounded-[10px] border border-[#d5deec] bg-[var(--greyscale-0)] px-3 text-sm tracking-[0.02em] text-[var(--color-student-heading)] outline-none placeholder:text-[rgba(14,42,92,0.5)] focus:border-[var(--primary)]"
+                    className="h-11 w-full rounded-[10px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] px-3 text-sm tracking-[0.02em] text-[var(--color-student-heading)] outline-none placeholder:text-[var(--greyscale-400)] focus:border-[var(--primary)]"
                     disabled={saving}
                   />
                 </label>
@@ -310,19 +310,19 @@ function TodoListSection({
                     type="date"
                     value={dueDate}
                     onChange={(event) => setDueDate(event.target.value)}
-                    className="h-11 w-full rounded-[10px] border border-[#d5deec] bg-[var(--greyscale-0)] px-3 text-sm tracking-[0.02em] text-[var(--color-student-heading)] outline-none focus:border-[var(--primary)]"
+                    className="h-11 w-full rounded-[10px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] px-3 text-sm tracking-[0.02em] text-[var(--color-student-heading)] outline-none focus:border-[var(--primary)]"
                     disabled={saving}
                   />
                 </label>
               </div>
             </div>
 
-            <DialogFooter className="gap-2.5 border-t border-[#e4e9f2] px-[22px] py-3.5 sm:justify-end">
+            <DialogFooter className="gap-2.5 border-t border-[var(--greyscale-100)] px-[22px] py-3.5 sm:justify-end">
               <DialogClose asChild>
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11 min-h-11 rounded-[10px] border-[#d5deec] px-[18px] text-xs font-bold tracking-[0.02em] text-[var(--primary)]"
+                  className="h-11 min-h-11 rounded-[10px] border-[var(--greyscale-100)] px-[18px] text-xs font-bold tracking-[0.02em] text-[var(--primary)]"
                   disabled={saving}
                 >
                   Cancel
@@ -334,7 +334,7 @@ function TodoListSection({
                   "h-11 min-h-11 rounded-[10px] px-5 text-xs font-bold tracking-[0.02em]",
                   canSubmit
                     ? "bg-[var(--primary)] text-white hover:bg-[var(--primary)]/90"
-                    : "bg-[#d5deec] text-[var(--greyscale-500)] hover:bg-[#d5deec]",
+                    : "bg-[var(--greyscale-100)] text-[var(--greyscale-500)] hover:bg-[var(--greyscale-100)]",
                 )}
                 disabled={saving || !canSubmit}
                 onClick={() => void handleSubmit()}
