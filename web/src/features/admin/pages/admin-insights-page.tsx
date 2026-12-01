@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link } from "react-router-dom"
 import {
   Bar,
   BarChart,
@@ -253,7 +252,6 @@ function AdminInsightsPage() {
               title="Conversion by source"
               badge
               subtitle="Which channels bring students who pay, and who stay?"
-              footnote="Source is captured on every student row today and aggregated nowhere. Until this chart exists there is no way to judge acquisition spend."
             >
               <ResponsiveContainer width="100%" height={170}>
                 <BarChart data={conversionBySource} layout="vertical" margin={{ left: 8, right: 36, top: 4, bottom: 0 }} barCategoryGap="28%">
@@ -291,12 +289,6 @@ function AdminInsightsPage() {
               title="Cohort conversion"
               badge
               subtitle="Of students who signed up in week N, what share had paid by day 7, 14 and 30?"
-              footnote={
-                <>
-                  Replaces the lifetime <em className="italic">paid ÷ all users</em> tile, which mixes cohorts and
-                  falls during a good acquisition month.
-                </>
-              }
             >
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={cohortLineData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
@@ -374,17 +366,6 @@ function AdminInsightsPage() {
             title="Signup to upgrade"
             badge
             subtitle="Where do students fall out? Split by source and by whether a test date was given."
-            footnote={
-              <>
-                Each stage opens that list in{" "}
-                <Link to="/admin/students" className="text-[var(--accent)] underline">
-                  Students
-                </Link>
-                . The{" "}
-                {funnelWithLeak[largestLeakIdx]?.leak ?? 0} who signed up and never started a diagnostic are the
-                cheapest students on the platform to win back.
-              </>
-            }
           >
             <div className="flex flex-col gap-2.5 pt-1">
               {funnelWithLeak.map((row, idx) => {
@@ -430,7 +411,6 @@ function AdminInsightsPage() {
             <ChartCard
               title="What people use"
               subtitle="Share of active students who used each feature, paid against free."
-              footnote="Free students at 18% on course lessons against 69% paid is either the paywall working or activation failing. Decide which, deliberately."
             >
               <ResponsiveContainer width="100%" height={210}>
                 <BarChart data={featureUsage} layout="vertical" margin={{ left: 8, right: 12, top: 4, bottom: 0 }} barCategoryGap="22%">
@@ -460,7 +440,6 @@ function AdminInsightsPage() {
             <ChartCard
               title="Activity rate over time"
               subtitle="The line chart the old three-bar card was trying to be."
-              footnote="Paid activity is stable. Free activity is the number any activation work has to move."
             >
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={activityOverTime} margin={{ left: 0, right: 56, top: 8, bottom: 0 }}>
@@ -493,7 +472,6 @@ function AdminInsightsPage() {
               title="Score improvement"
               badge
               subtitle="Diagnostic against latest PrepTest, by weeks studied. The product's actual promise."
-              footnote="Median gain +11 points. Nothing in the admin measures this today, and it is the strongest marketing asset you would own."
             >
               <ResponsiveContainer width="100%" height={180}>
                 <BarChart data={scoreImprovement} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
@@ -514,7 +492,6 @@ function AdminInsightsPage() {
               title="Retention and cancellations"
               badge
               subtitle="A 6-month plan cancelling is a large, slow, invisible event. Nothing surfaces one today."
-              footnote="Also needed here: refunds, failed payments and non-renewals, all of which are invisible in the current admin."
             >
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={retention} margin={{ left: 0, right: 56, top: 8, bottom: 0 }}>
