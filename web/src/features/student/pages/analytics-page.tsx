@@ -653,11 +653,17 @@ function AnalyticsPage() {
     isLsacSetupRequired: entitlement?.isLsacSetupRequired,
   })
 
+  const previewMode = entitlement?.isLsacSetupRequired ? "lsac-setup" : "free"
+
   return (
-    <StudentMain contentClassName="flex min-h-0 flex-1 flex-col pb-8">
+    <StudentMain
+      contentClassName="flex min-h-0 flex-1 flex-col pb-8"
+      showLsacLicenseBanner={limitFreeAccess}
+    >
       {limitFreeAccess ? (
         <AnalyticsInsightsFreePreview
           variant="overview"
+          mode={previewMode}
           onLockedAction={() => openLockedContentModal("analytics")}
         />
       ) : (

@@ -144,9 +144,10 @@ function AnalyticsPrepTestsPage() {
 
   if (limitFreeAccess) {
     return (
-      <StudentMain>
+      <StudentMain showLsacLicenseBanner>
         <AnalyticsInsightsFreePreview
           variant="preptests"
+          mode={entitlement?.isLsacSetupRequired ? "lsac-setup" : "free"}
           onLockedAction={() => openLockedContentModal("preptests")}
         />
       </StudentMain>

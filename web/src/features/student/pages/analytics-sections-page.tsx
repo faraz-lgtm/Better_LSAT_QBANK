@@ -156,9 +156,10 @@ function AnalyticsSectionsPage() {
 
   if (limitFreeAccess) {
     return (
-      <StudentMain>
+      <StudentMain showLsacLicenseBanner>
         <AnalyticsInsightsFreePreview
           variant="sections"
+          mode={entitlement?.isLsacSetupRequired ? "lsac-setup" : "free"}
           onLockedAction={() => openLockedContentModal("studyPlan")}
         />
       </StudentMain>
