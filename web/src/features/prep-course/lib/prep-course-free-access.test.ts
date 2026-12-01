@@ -130,6 +130,17 @@ describe("prep-course free access", () => {
         courseSlug: PREP_COURSE_ESSENTIALS_SLUG,
         moduleTitle: anatomy.title,
         moduleSortOrder: anatomy.sort_order,
+        lessonSlug: "the-basic-foundation-premises-and-conclusions",
+        lessonTitle: "The Basic Foundation: Premises & Conclusions",
+        lessonSortOrder: 2,
+        anatomyFirstLockedSortOrder: 9,
+      }),
+    ).toBe(true)
+    expect(
+      isFreePrepCourseLesson({
+        courseSlug: PREP_COURSE_ESSENTIALS_SLUG,
+        moduleTitle: anatomy.title,
+        moduleSortOrder: anatomy.sort_order,
         lessonSlug: "the-support-system",
         lessonSortOrder: 4,
         anatomyFirstLockedSortOrder: 9,

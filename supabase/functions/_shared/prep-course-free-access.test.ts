@@ -127,6 +127,18 @@ Deno.test('isFreePrepCourseLesson locks Main Conclusion Questions onward in Anat
       courseSlug: FREE_PREP_COURSE_SLUG,
       moduleTitle: 'The Anatomy of an Argument',
       moduleSortOrder: 2,
+      lessonSlug: 'the-basic-foundation-premises-and-conclusions',
+      lessonTitle: 'The Basic Foundation: Premises & Conclusions',
+      lessonSortOrder: 2,
+      anatomyFirstLockedSortOrder: 9,
+    }),
+    true,
+  )
+  assertEquals(
+    isFreePrepCourseLesson({
+      courseSlug: FREE_PREP_COURSE_SLUG,
+      moduleTitle: 'The Anatomy of an Argument',
+      moduleSortOrder: 2,
       lessonSlug: 'the-support-system',
       lessonSortOrder: 4,
       anatomyFirstLockedSortOrder: 9,
