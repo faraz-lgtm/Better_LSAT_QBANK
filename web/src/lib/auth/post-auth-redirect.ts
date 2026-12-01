@@ -5,6 +5,7 @@ import {
   readDiagnosticFunnelState,
 } from "@/lib/auth/diagnostic-intent"
 import { logRouteRedirect } from "@/lib/auth/log-route-redirect"
+import { isOnboardingProfileComplete } from "@/lib/auth/onboarding-profile-complete"
 
 export type PostAuthDestination =
   | "/app"
@@ -39,9 +40,14 @@ export function resolvePostAuthDestination(
     return "/admin"
   }
 
-  // Collect name/phone before diagnostic funnel or dashboard (magic link / Google).
-  if (profile.is_first_time_login) {
-    logRouteRedirect(from, "/onboarding", "first-time login")
+  // Collect name/phone before diagnostic funnel or dashboard (magic link / Google),
+  // including direct /signup when first-login was cleared without a phone.
+  if (profile.is_first_time_login || !isOnboardingProfileComplete(profile)) {
+    logRouteRedirect(
+      from,
+      "/onboarding",
+      profile.is_first_time_login ? "first-time login" : "incomplete onboarding profile",
+    )
     return "/onboarding"
   }
 

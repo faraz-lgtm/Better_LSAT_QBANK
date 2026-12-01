@@ -12,6 +12,7 @@ const getMyProfile = vi.fn()
 const getStudyContext = vi.fn()
 const saveOnboarding = vi.fn()
 const completeFirstLogin = vi.fn()
+const updateAccountPhone = vi.fn()
 vi.mock("@/lib/supabase/client", () => ({
   getSupabaseBrowserClient: () => ({
     auth: {},
@@ -38,6 +39,7 @@ vi.mock("@/lib/api/users", () => ({
     getStudyContext,
     saveOnboarding,
     completeFirstLogin,
+    updateAccountPhone,
   }),
 }))
 
@@ -111,6 +113,7 @@ describe("OnboardingPage password setup", () => {
     getStudyContext.mockReset()
     saveOnboarding.mockReset()
     completeFirstLogin.mockReset()
+    updateAccountPhone.mockReset()
     window.localStorage.clear()
     window.sessionStorage.clear()
 
@@ -128,19 +131,36 @@ describe("OnboardingPage password setup", () => {
       full_name: null,
     })
     getStudyContext.mockResolvedValue({ preferences: null, officialScores: [] })
+    // Mimic prod save-onboarding that historically omitted phone from the row.
     saveOnboarding.mockResolvedValue({
       profile: {
-        is_first_time_login: true,
+        id: "user-1",
+        role: "student",
+        is_first_time_login: false,
         first_name: "Ada",
         last_name: "Lovelace",
         full_name: "Ada Lovelace",
+        phone: null,
       },
+      preferences: {},
     })
-    completeFirstLogin.mockResolvedValue({
+    updateAccountPhone.mockResolvedValue({
+      id: "user-1",
+      role: "student",
       is_first_time_login: false,
       first_name: "Ada",
       last_name: "Lovelace",
       full_name: "Ada Lovelace",
+      phone: "+1 555 123 4567",
+    })
+    completeFirstLogin.mockResolvedValue({
+      id: "user-1",
+      role: "student",
+      is_first_time_login: false,
+      first_name: "Ada",
+      last_name: "Lovelace",
+      full_name: "Ada Lovelace",
+      phone: "+1 555 123 4567",
     })
   })
 
@@ -201,7 +221,37 @@ describe("OnboardingPage password setup", () => {
         phone: "+1 555 123 4567",
       }),
     )
+    expect(updateAccountPhone).toHaveBeenCalledWith("+1 555 123 4567")
     expect(completeFirstLogin).toHaveBeenCalled()
+  })
+
+  it("keeps users on welcome when first-login is cleared but phone is missing", async () => {
+    getMyProfile.mockResolvedValue({
+      is_first_time_login: false,
+      first_name: "Nora",
+      last_name: "Venetianer",
+      full_name: "Nora Venetianer",
+      phone: null,
+    })
+    getStudyContext.mockResolvedValue({
+      preferences: { plannedLsatDate: "2027-06-09" },
+      officialScores: [],
+    })
+    getSession.mockResolvedValue({
+      access_token: `hdr.${btoa(JSON.stringify({ amr: [{ method: "oauth" }] }))}.sig`,
+    })
+    getCurrentUser.mockResolvedValue({
+      id: "user-1",
+      email: "nora@example.com",
+      app_metadata: { provider: "google" },
+      identities: [{ provider: "google" }],
+    })
+
+    renderOnboarding()
+
+    expect(await screen.findByRole("heading", { name: /welcome to betterlsat/i })).toBeInTheDocument()
+    expect(screen.queryByText(/app home/i)).not.toBeInTheDocument()
+    expect(completeFirstLogin).not.toHaveBeenCalled()
   })
 
   it("requires a phone number on the welcome step", async () => {

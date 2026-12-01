@@ -40,6 +40,7 @@ import {
 import { readDiagnosticFunnelState } from "@/lib/auth/diagnostic-intent"
 import { shouldAllowAuthenticatedIntentPage } from "@/lib/auth/diagnostic-funnel-redirect"
 import { shouldRedirectAuthenticatedUserToOnboarding } from "@/lib/auth/missing-profile-redirect"
+import { isOnboardingProfileComplete } from "@/lib/auth/onboarding-profile-complete"
 import {
   parseSignupPlan,
   resolvePendingCheckoutDestination,
@@ -486,7 +487,8 @@ function IntentRouteGuard({
     return render({
       isAuthenticated: true,
       showUpgradeCta,
-      requiresOnboarding: Boolean(profile?.is_first_time_login),
+      requiresOnboarding:
+        Boolean(profile?.is_first_time_login) || !isOnboardingProfileComplete(profile),
     })
   }
   return null

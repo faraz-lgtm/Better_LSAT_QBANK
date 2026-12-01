@@ -13,7 +13,7 @@ describe("guest-locked-content-copy", () => {
     expect(getLockedContentCopy("default")).toEqual({
       title: "Subscriber-Only Content",
       paragraphs: [
-        "This question is available exclusively to subscribers. Upgrade your plan to access every official LSAT PrepTest ever released, including 101 previous-generation tests.",
+        "This feature is available exclusively to subscribers. Upgrade your plan to access all features + 101 previous-generation official LSAT tests.",
       ],
       ctaLabel: "Subscribe Now",
     })

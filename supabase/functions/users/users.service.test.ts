@@ -1098,6 +1098,29 @@ Deno.test('saveOnboarding rejects invalid phone numbers', async () => {
   )
 })
 
+Deno.test('saveOnboarding rejects missing phone numbers', async () => {
+  const service = createUsersService({ repository: mockRepo(), lawHub: null })
+  await assertRejects(
+    () =>
+      service.saveOnboarding('user-1', {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+      }),
+    Error,
+    'Phone is required',
+  )
+  await assertRejects(
+    () =>
+      service.saveOnboarding('user-1', {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        phone: '   ',
+      }),
+    Error,
+    'Phone is required',
+  )
+})
+
 Deno.test('createUsersService.getEntitlementState returns PAYMENT_REQUIRED without billing access', async () => {
   await withStripeTestEnv(async () => {
     const repository = mockRepo({

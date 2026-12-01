@@ -31,6 +31,7 @@ import {
   isInDiagnosticAcquisitionFunnel,
   readDiagnosticIntent,
 } from "@/lib/auth/diagnostic-intent"
+import { isOnboardingProfileComplete } from "@/lib/auth/onboarding-profile-complete"
 import { resolvePendingCheckoutDestination } from "@/lib/auth/pending-checkout-plan"
 import { userNeedsPasswordSetup } from "@/lib/auth/password-setup"
 import {
@@ -102,11 +103,10 @@ function OnboardingPage() {
         return
       }
       try {
-        const [user, session, profile, studyContext] = await Promise.all([
+        const [user, session, profile] = await Promise.all([
           authApi.getCurrentUser(),
           authApi.getSession(),
           usersApi.getMyProfile(),
-          usersApi.getStudyContext().catch(() => null),
         ])
         if (!alive) return
         if (!user) return navigate("/login", { replace: true })
@@ -115,13 +115,10 @@ function OnboardingPage() {
           void syncDiagnosticMailerliteIfAuthenticated(getSupabaseBrowserClient())
         }
         const needsPassword = userNeedsPasswordSetup(user, session)
-        // Already finished welcome prefs — leave onboarding even if
-        // is_first_time_login was left true after a partial prior save.
-        // Completing the diagnostic alone must not skip name/phone collection.
-        const alreadyOnboarded =
-          Boolean(studyContext?.preferences) ||
-          Boolean(profile && !profile.is_first_time_login)
-        if (profile && alreadyOnboarded) {
+        // Leave onboarding only when name + phone are present. Study prefs or a
+        // cleared first-login flag alone must not skip welcome (direct /signup
+        // was landing on /app with phone still null).
+        if (profile && isOnboardingProfileComplete(profile)) {
           if (profile.is_first_time_login) {
             const completed = await usersApi.completeFirstLogin()
             if (!alive) return
@@ -186,6 +183,43 @@ function OnboardingPage() {
     return true
   }
 
+  /**
+   * Persist welcome identity. Production `users-save-onboarding` historically
+   * ignored `phone`; fall back to account-profile update so gates that require
+   * phone cannot bounce the user back to this page in a loop.
+   */
+  async function persistWelcomeProfile(
+    users: NonNullable<typeof usersApi>,
+    options?: { includeStudyPrefs?: boolean },
+  ) {
+    const saved = await users.saveOnboarding({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      phone: phone.trim(),
+      plannedLsatDate: plannedLsatDate || null,
+      plannedLsatWindow: null,
+      ...(options?.includeStudyPrefs
+        ? {
+            lawSchoolCycle: lawSchoolCycle.trim() || null,
+            goalScore,
+            startingScore,
+            studyDays,
+            studyHoursLabel: studyHours,
+            wantsLessons: wantsLessons === "yes",
+          }
+        : {}),
+    })
+    let profile = saved.profile
+    if (!isOnboardingProfileComplete(profile)) {
+      profile = await users.updateAccountPhone(phone.trim())
+    }
+    if (!isOnboardingProfileComplete(profile)) {
+      throw new Error("Phone is required to finish onboarding.")
+    }
+    hydrateSessionProfile(profile)
+    return { ...saved, profile }
+  }
+
   async function completeOnboarding(options?: { startDiagnostic?: boolean }) {
     if (!authApi || !usersApi) {
       setError("Supabase env is missing. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.")
@@ -199,20 +233,7 @@ function OnboardingPage() {
         await authApi.updatePassword(password)
         setPasswordUpdated(true)
       }
-      const saved = await usersApi.saveOnboarding({
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        phone: phone.trim(),
-        plannedLsatDate: plannedLsatDate || null,
-        plannedLsatWindow: null,
-        lawSchoolCycle: lawSchoolCycle.trim() || null,
-        goalScore,
-        startingScore,
-        studyDays,
-        studyHoursLabel: studyHours,
-        wantsLessons: wantsLessons === "yes",
-      })
-      hydrateSessionProfile(saved.profile)
+      await persistWelcomeProfile(usersApi, { includeStudyPrefs: true })
       const completed = await usersApi.completeFirstLogin()
       hydrateSessionProfile(completed)
       captureEvent(AnalyticsEvent.onboardingCompleted)
@@ -263,14 +284,7 @@ function OnboardingPage() {
           await authApi.updatePassword(password)
           setPasswordUpdated(true)
         }
-        const saved = await usersApi.saveOnboarding({
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          phone: phone.trim(),
-          plannedLsatDate: plannedLsatDate || null,
-          plannedLsatWindow: null,
-        })
-        hydrateSessionProfile(saved.profile)
+        await persistWelcomeProfile(usersApi)
         const completed = await usersApi.completeFirstLogin()
         hydrateSessionProfile(completed)
         const result = readGuestDiagnosticResult()
@@ -288,29 +302,34 @@ function OnboardingPage() {
       return
     }
 
-    // Set password on welcome when required, then advance (avoids re-calling updatePassword at complete).
-    if (requiresPassword && !passwordUpdated) {
-      if (!authApi) {
-        setError("Supabase env is missing. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.")
-        return
-      }
-      setIsSubmitting(true)
-      setError(null)
-      try {
-        await authApi.updatePassword(password)
-        setPasswordUpdated(true)
-        next()
-      } catch (e) {
-        setError(e instanceof Error ? formatSupabaseCallError(e) : "Unable to set password.")
-      } finally {
-        setIsSubmitting(false)
-      }
+    // Persist name/phone on welcome so a refresh (or prod save-onboarding that
+    // drops phone) cannot leave the account stuck in an onboarding redirect loop.
+    if (!authApi || !usersApi) {
+      setError("Supabase env is missing. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.")
       return
     }
-
-    // Diagnostic + Google/email signup: walk preference steps (study plan, goal/starting score)
-    // before the exam — do not jump straight to /diagnostic/start after the welcome card.
-    next()
+    setIsSubmitting(true)
+    setError(null)
+    try {
+      if (requiresPassword && !passwordUpdated) {
+        await authApi.updatePassword(password)
+        setPasswordUpdated(true)
+      }
+      await persistWelcomeProfile(usersApi)
+      // Diagnostic + Google/email signup: walk preference steps (study plan, goal/starting score)
+      // before the exam — do not jump straight to /diagnostic/start after the welcome card.
+      next()
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? formatSupabaseCallError(e)
+          : requiresPassword
+            ? "Unable to set password."
+            : "Unable to save your profile.",
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   function next() {

@@ -433,6 +433,15 @@ export function createUsersService(deps: UsersServiceDeps) {
     },
 
     async markFirstTimeLoginComplete(userId: string) {
+      const existing = await deps.repository.getProfileById(userId)
+      const phone = existing?.phone?.trim() ?? ''
+      const hasName = Boolean(
+        (existing?.first_name?.trim() && existing?.last_name?.trim()) ||
+          existing?.full_name?.trim(),
+      )
+      if (!hasName || !phone) {
+        throw new Error('Complete onboarding name and phone before finishing first login')
+      }
       return await deps.repository.markFirstTimeLogin(userId, false)
     },
 
@@ -976,10 +985,14 @@ export function createUsersService(deps: UsersServiceDeps) {
       })
 
       const existing = await deps.repository.getProfileById(userId)
-      const phone =
-        input.phone !== undefined
-          ? normalizeAccountPhone(input.phone)
-          : existing?.phone ?? null
+      const phoneInput =
+        typeof input.phone === 'string' && input.phone.trim()
+          ? input.phone
+          : existing?.phone ?? ''
+      const phone = normalizeAccountPhone(phoneInput)
+      if (!phone) {
+        throw new Error('Phone is required')
+      }
       const profile = await deps.repository.upsertProfile({
         id: userId,
         email: existing?.email ?? null,

@@ -184,6 +184,10 @@ describe("AuthCallbackPage", () => {
             profile: {
               id: "u1",
               role: "student",
+              first_name: "Returning",
+              last_name: "Student",
+              full_name: "Returning Student",
+              phone: "+1 555 123 4567",
               is_first_time_login: false,
             },
           },

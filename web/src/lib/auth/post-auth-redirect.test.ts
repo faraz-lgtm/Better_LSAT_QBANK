@@ -10,7 +10,7 @@ const baseStudent: UserProfile = {
   full_name: "X Y",
   first_name: "X",
   last_name: "Y",
-  phone: null,
+  phone: "+1 555 123 4567",
   avatar_url: null,
   role: "student",
   is_first_time_login: false,
@@ -112,6 +112,30 @@ describe("resolvePostAuthDestination", () => {
     expect(
       resolvePostAuthDestination(
         { ...baseStudent, is_first_time_login: true },
+        fullAccessEntitlement,
+        emptyFunnel,
+      ),
+    ).toBe("/onboarding")
+  })
+
+  it("returns onboarding when name/phone are missing even if first-login is cleared", () => {
+    // Direct /signup was skipping welcome when prefs/first-login cleared but phone null.
+    expect(
+      resolvePostAuthDestination(
+        { ...baseStudent, phone: null, is_first_time_login: false },
+        fullAccessEntitlement,
+        emptyFunnel,
+      ),
+    ).toBe("/onboarding")
+    expect(
+      resolvePostAuthDestination(
+        {
+          ...baseStudent,
+          first_name: null,
+          last_name: null,
+          full_name: null,
+          is_first_time_login: false,
+        },
         fullAccessEntitlement,
         emptyFunnel,
       ),
