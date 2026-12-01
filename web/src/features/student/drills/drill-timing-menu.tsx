@@ -201,7 +201,7 @@ function DrillTimingMenu({
           "rounded-[16px]",
           open
             ? "border-[var(--primary)] bg-[var(--primary-25)] font-medium text-[var(--color-student-heading)]"
-            : "border-[var(--greyscale-100)] bg-[var(--greyscale-0)] text-[var(--color-student-heading)] hover:border-[color:var(--primary-100)]",
+            : "border-[var(--greyscale-100)] bg-[var(--greyscale-0)] text-[var(--color-student-heading)] hover:border-[color:var(--primary-100)] dark:border-[var(--greyscale-300)]",
         )}
       >
         <span className="min-w-0 flex-1 truncate text-left">{triggerLabel}</span>

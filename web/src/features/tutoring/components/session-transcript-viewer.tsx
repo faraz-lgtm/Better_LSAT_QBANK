@@ -64,15 +64,15 @@ function transcriptDownloadFilename(title: string, sessionId: string): string {
 
 function SessionTranscriptViewer({ transcript, className }: SessionTranscriptViewerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const progressTrackRef = useRef<HTMLDivElement | null>(null)
   const lineRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const copiedResetRef = useRef<number | null>(null)
+  const rafRef = useRef<number | null>(null)
   const [activeSegmentId, setActiveSegmentId] = useState(transcript.segments[0]?.id ?? "")
   const [query, setQuery] = useState("")
   const [playing, setPlaying] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [currentSeconds, setCurrentSeconds] = useState(() =>
-    parseClockToSeconds(transcript.currentTime || "00:00"),
-  )
+  const [currentSeconds, setCurrentSeconds] = useState(0)
   const [durationSeconds, setDurationSeconds] = useState(() =>
     parseClockToSeconds(transcript.totalTime || "00:00"),
   )
@@ -90,18 +90,104 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
   const progressPct =
     durationSeconds > 0 ? Math.min(100, Math.max(0, (currentSeconds / durationSeconds) * 100)) : 0
 
+  function syncPlaybackClock(video: HTMLVideoElement) {
+    if (Number.isFinite(video.currentTime)) {
+      setCurrentSeconds(video.currentTime)
+    }
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      setDurationSeconds(video.duration)
+    }
+  }
+
+  function stopProgressLoop() {
+    if (rafRef.current != null) {
+      window.cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+  }
+
+  function startProgressLoop() {
+    stopProgressLoop()
+    const tick = () => {
+      const video = videoRef.current
+      if (!video || video.paused || video.ended) {
+        rafRef.current = null
+        return
+      }
+      syncPlaybackClock(video)
+      rafRef.current = window.requestAnimationFrame(tick)
+    }
+    rafRef.current = window.requestAnimationFrame(tick)
+  }
+
+  // Only reset transport when the session/recording identity changes — not when
+  // parent re-renders with a fresh segments array or static currentTime label.
   useEffect(() => {
     setActiveSegmentId(transcript.segments[0]?.id ?? "")
-    setCurrentSeconds(parseClockToSeconds(transcript.currentTime || "00:00"))
+    setCurrentSeconds(0)
     setDurationSeconds(parseClockToSeconds(transcript.totalTime || "00:00"))
     setPlaying(false)
-  }, [transcript.sessionId, transcript.currentTime, transcript.totalTime, transcript.segments])
+    stopProgressLoop()
+    const video = videoRef.current
+    if (video) {
+      video.pause()
+      video.currentTime = 0
+    }
+  }, [transcript.sessionId, transcript.recordingUrl])
 
   useEffect(() => {
     return () => {
       if (copiedResetRef.current != null) window.clearTimeout(copiedResetRef.current)
+      stopProgressLoop()
     }
   }, [])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+
+    const onPlay = () => {
+      setPlaying(true)
+      syncPlaybackClock(video)
+      startProgressLoop()
+    }
+    const onPause = () => {
+      setPlaying(false)
+      syncPlaybackClock(video)
+      stopProgressLoop()
+    }
+    const onEnded = () => {
+      setPlaying(false)
+      syncPlaybackClock(video)
+      stopProgressLoop()
+    }
+    const onTimeUpdate = () => syncPlaybackClock(video)
+    const onSeeked = () => syncPlaybackClock(video)
+    const onLoadedMetadata = () => syncPlaybackClock(video)
+
+    video.addEventListener("play", onPlay)
+    video.addEventListener("pause", onPause)
+    video.addEventListener("ended", onEnded)
+    video.addEventListener("timeupdate", onTimeUpdate)
+    video.addEventListener("seeked", onSeeked)
+    video.addEventListener("loadedmetadata", onLoadedMetadata)
+
+    syncPlaybackClock(video)
+    if (!video.paused && !video.ended) {
+      setPlaying(true)
+      startProgressLoop()
+    }
+
+    return () => {
+      video.removeEventListener("play", onPlay)
+      video.removeEventListener("pause", onPause)
+      video.removeEventListener("ended", onEnded)
+      video.removeEventListener("timeupdate", onTimeUpdate)
+      video.removeEventListener("seeked", onSeeked)
+      video.removeEventListener("loadedmetadata", onLoadedMetadata)
+      stopProgressLoop()
+    }
+  }, [transcript.sessionId, transcript.recordingUrl])
 
   useEffect(() => {
     if (transcript.segments.length === 0) return
@@ -114,12 +200,25 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
 
   function seekToSeconds(seconds: number, autoplay = true) {
     const video = videoRef.current
-    setCurrentSeconds(seconds)
+    const next = Math.max(0, seconds)
+    setCurrentSeconds(next)
     if (!video) return
-    video.currentTime = Math.max(0, seconds)
+    video.currentTime = next
     if (autoplay) {
-      void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
+      void video.play().then(() => {
+        setPlaying(true)
+        startProgressLoop()
+      }).catch(() => setPlaying(false))
     }
+  }
+
+  function seekFromPointer(clientX: number, autoplay = true) {
+    const track = progressTrackRef.current
+    if (!track || durationSeconds <= 0) return
+    const rect = track.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+    seekToSeconds(ratio * durationSeconds, autoplay)
   }
 
   function seekToTimeLabel(time: string, segmentId?: string) {
@@ -145,10 +244,14 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
       return
     }
     if (video.paused) {
-      void video.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
+      void video.play().then(() => {
+        setPlaying(true)
+        startProgressLoop()
+      }).catch(() => setPlaying(false))
     } else {
       video.pause()
       setPlaying(false)
+      stopProgressLoop()
     }
   }
 
@@ -176,8 +279,8 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
   }
 
   return (
-    <div className={cn("overflow-hidden rounded-[14px] border border-[#e4e9f2]", className)}>
-      <div className="flex flex-col gap-3 border-b border-[#e4e9f2] bg-[#f7f9fc] px-[18px] py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className={cn("overflow-hidden rounded-[14px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)]", className)}>
+      <div className="flex flex-col gap-3 border-b border-[var(--greyscale-100)] bg-[var(--greyscale-25)] px-[18px] py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-bold tracking-[0.02em] text-[var(--primary)]">SESSION TRANSCRIPT</p>
           <h3 className="mt-1 text-[18px] font-bold leading-[1.35] text-[var(--color-student-heading)]">
@@ -215,27 +318,19 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
       </div>
 
       {transcript.recordingUrl ? (
-        <div className="border-b border-[#e4e9f2] bg-[#0b1220] px-[18px] py-4">
+        <div className="border-b border-[var(--greyscale-100)] bg-[#0b1220] px-[18px] py-4">
           <video
             ref={videoRef}
             className="mx-auto max-h-[420px] w-full rounded-[10px]"
             controls
             preload="metadata"
             src={transcript.recordingUrl}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onTimeUpdate={(event) => setCurrentSeconds(event.currentTarget.currentTime)}
-            onLoadedMetadata={(event) => {
-              if (Number.isFinite(event.currentTarget.duration) && event.currentTarget.duration > 0) {
-                setDurationSeconds(event.currentTarget.duration)
-              }
-            }}
           >
             <track kind="captions" />
           </video>
         </div>
       ) : transcript.zoomShareUrl ? (
-        <div className="border-b border-[#e4e9f2] bg-[#f7f9fc] px-[18px] py-4">
+        <div className="border-b border-[var(--greyscale-100)] bg-[var(--greyscale-25)] px-[18px] py-4">
           <p className="text-sm text-[var(--color-student-heading)]">
             In-app video is not available for this session. You can watch the Zoom cloud recording
             instead.
@@ -252,7 +347,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
       ) : null}
 
       <div className="grid lg:grid-cols-[277px_1fr]">
-        <aside className="border-b border-[#e4e9f2] bg-[#fbfcfe] p-[18px] lg:border-b-0 lg:border-r">
+        <aside className="border-b border-[var(--greyscale-100)] bg-[var(--greyscale-25)] p-[18px] lg:border-b-0 lg:border-r">
           <p className="text-xs font-bold tracking-[0.02em] text-[var(--color-student-heading)]">Key takeaways</p>
           {transcript.takeaways.length > 0 ? (
             <ul className="mt-3 space-y-2.5">
@@ -277,7 +372,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
         </aside>
 
         <div className="flex flex-col gap-3.5 p-[18px]">
-          <div className="border-b border-[#dfe1e7] pb-1.5 pt-4">
+          <div className="border-b border-[var(--greyscale-100)] pb-1.5 pt-4">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -292,11 +387,44 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                   <Play className="size-3.5 fill-current" aria-hidden />
                 )}
               </button>
-              <div className="relative h-[26px] min-w-0 flex-1">
-                <div className="absolute top-[10px] right-0 left-0 h-1.5 rounded-full bg-[#eceff3]" />
+              <div
+                ref={progressTrackRef}
+                role="slider"
+                tabIndex={hasVideo || durationSeconds > 0 ? 0 : -1}
+                aria-label="Seek recording"
+                aria-valuemin={0}
+                aria-valuemax={Math.max(0, Math.floor(durationSeconds))}
+                aria-valuenow={Math.max(0, Math.floor(currentSeconds))}
+                aria-valuetext={`${formatClock(currentSeconds)} of ${formatClock(durationSeconds)}`}
+                className="relative h-[26px] min-w-0 flex-1 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                onClick={(event) => seekFromPointer(event.clientX, true)}
+                onKeyDown={(event) => {
+                  if (durationSeconds <= 0) return
+                  const step = event.shiftKey ? 10 : 5
+                  if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+                    event.preventDefault()
+                    seekToSeconds(Math.min(durationSeconds, currentSeconds + step), playing)
+                  } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+                    event.preventDefault()
+                    seekToSeconds(Math.max(0, currentSeconds - step), playing)
+                  } else if (event.key === "Home") {
+                    event.preventDefault()
+                    seekToSeconds(0, playing)
+                  } else if (event.key === "End") {
+                    event.preventDefault()
+                    seekToSeconds(durationSeconds, playing)
+                  }
+                }}
+              >
+                <div className="absolute top-[10px] right-0 left-0 h-1.5 rounded-full bg-[var(--greyscale-100)] dark:bg-[var(--greyscale-50)]" />
                 <div
                   className="absolute top-[10px] left-0 h-1.5 rounded-full bg-[var(--primary)]"
                   style={{ width: `${progressPct}%` }}
+                />
+                <div
+                  className="absolute top-1 size-3.5 rounded-full border-2 border-[var(--greyscale-0)] bg-[var(--primary)] shadow-sm"
+                  style={{ left: `calc(${progressPct}% - 7px)` }}
+                  aria-hidden
                 />
                 {transcript.segments.map((segment) => {
                   const active = activeSegmentId === segment.id
@@ -309,14 +437,17 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                       key={segment.id}
                       type="button"
                       aria-label={`Jump to ${segment.label} (${segment.time})`}
-                      onClick={() => seekToTimeLabel(segment.time, segment.id)}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        seekToTimeLabel(segment.time, segment.id)
+                      }}
                       className={cn(
                         "absolute top-1.5 size-3.5 rounded-full border-2",
                         active
-                          ? "border-white bg-[var(--primary)]"
+                          ? "border-[var(--greyscale-0)] bg-[var(--primary)]"
                           : segment.kind === "action"
-                            ? "border-[#b45309] bg-[#fff7ed]"
-                            : "border-[var(--primary)] bg-white",
+                            ? "border-[#b45309] bg-[#fff7ed] dark:border-[#fdba74] dark:bg-[#3d2a1a]"
+                            : "border-[var(--primary)] bg-[var(--greyscale-0)]",
                       )}
                       style={{ left: `calc(${leftPct}% - 7px)` }}
                     />
@@ -340,10 +471,10 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                       "min-h-[34px] rounded-full border px-3 py-2 text-[12px] font-semibold",
                       active
                         ? isAction
-                          ? "border-[#b45309] bg-[#b45309] text-white"
+                          ? "border-[#b45309] bg-[#b45309] text-white dark:border-[#fdba74] dark:bg-[#b45309]"
                           : "border-[var(--primary)] bg-[var(--primary)] text-white"
                         : isAction
-                          ? "border-[#fed7aa] bg-[#fff7ed] text-[#b45309]"
+                          ? "border-[#fed7aa] bg-[#fff7ed] text-[#b45309] dark:border-[#5c3d1a] dark:bg-[#3d2a1a] dark:text-[#fdba74]"
                           : "border-[var(--primary-0)] bg-[var(--greyscale-0)] text-[var(--primary)]",
                     )}
                   >
@@ -364,7 +495,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search this transcript…"
-                className="rounded-[10px] border-[#d5deec] pl-9"
+                className="rounded-[10px] border-[var(--greyscale-100)] pl-9"
               />
             </div>
             <span className="shrink-0 text-xs font-bold tracking-[0.02em] text-[var(--greyscale-500)]">
@@ -387,7 +518,7 @@ function SessionTranscriptViewer({ transcript, className }: SessionTranscriptVie
                   }}
                   className={cn(
                     "flex cursor-pointer gap-3 rounded-[10px] px-1 py-0.5 transition-colors",
-                    active ? "bg-[var(--primary-25)]" : "hover:bg-[#f7f9fc]",
+                    active ? "bg-[var(--primary-25)]" : "hover:bg-[var(--greyscale-25)]",
                   )}
                   onClick={() => seekToTimeLabel(line.time)}
                 >

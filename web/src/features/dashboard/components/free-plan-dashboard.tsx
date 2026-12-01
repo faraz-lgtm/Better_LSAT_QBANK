@@ -5,7 +5,7 @@ import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import {
   STUDENT_FREE_STRATEGY_CALL_HREF,
-  STUDENT_TUTORING_BOOK_HREF,
+  STUDENT_TUTORING_SESSIONS_HREF,
 } from "@/features/app-shell/student-nav-config"
 import { DashboardWelcomeHeading } from "@/features/dashboard/components/dashboard-welcome-heading"
 import {
@@ -79,7 +79,7 @@ function FreePlanMetricPlaceholder({
   return (
     <div
       className={cn(
-        "select-none rounded-lg bg-[#edf0f5]",
+        "select-none rounded-lg bg-[var(--greyscale-50)]",
         heightClass,
         widthClass,
         className,
@@ -175,31 +175,26 @@ function FreePlanTutoringBanner() {
   const { openPricingModal } = useGuestPricingModal()
 
   return (
-    <section
-      className="flex w-full flex-col gap-4 rounded-2xl border border-[var(--greyscale-100)] p-[26px] sm:flex-row sm:items-stretch sm:justify-between"
-      style={{
-        backgroundImage: "linear-gradient(176deg, #ffffff 41.7%, #eef3fb 91.5%)",
-      }}
-    >
+    <section className="flex w-full flex-col gap-4 rounded-2xl border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] p-[26px] sm:flex-row sm:items-stretch sm:justify-between dark:bg-[var(--primary-0)]">
       <div className="flex min-w-0 flex-1 gap-4">
-        <div className="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-[#e3ecfb]">
+        <div className="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-25)]">
           <Calendar className="size-6 text-[var(--primary)]" strokeWidth={1.75} aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="m-0 text-xs font-bold tracking-[0.72px] text-[#1e4fa8]">TUTORING</p>
-          <h2 className="m-0 mt-1.5 text-[22px] font-extrabold leading-tight text-[#0e2a5c]">
+          <p className="m-0 text-xs font-bold tracking-[0.72px] text-[var(--primary)]">TUTORING</p>
+          <h2 className="m-0 mt-1.5 text-[22px] font-extrabold leading-tight text-[var(--color-student-heading)]">
             You haven&apos;t booked a session yet
           </h2>
-          <p className="m-0 mt-1.5 max-w-xl text-sm leading-[22.4px] text-[#4a5b78]">
+          <p className="m-0 mt-1.5 max-w-xl text-sm leading-[22.4px] text-[var(--greyscale-500)]">
             Work 1-on-1 with an LSAT expert on the question types costing you the most points, or
             join a live group session to see how other students are prepping.
           </p>
           <ul className="m-0 mt-2 list-none space-y-2 p-0">
-            <li className="flex items-center gap-2 text-[13px] text-[#0e2a5c]">
+            <li className="flex items-center gap-2 text-[13px] text-[var(--color-student-heading)]">
               <Check className="size-3.5 shrink-0 text-[var(--primary)]" strokeWidth={2.5} aria-hidden />
               Packages from $149, never expire
             </li>
-            <li className="flex items-center gap-2 text-[13px] text-[#0e2a5c]">
+            <li className="flex items-center gap-2 text-[13px] text-[var(--color-student-heading)]">
               <Check className="size-3.5 shrink-0 text-[var(--primary)]" strokeWidth={2.5} aria-hidden />
               Transcript and takeaways after every session
             </li>
@@ -235,7 +230,7 @@ function FreePlanDiagnosticStartCards() {
         <h2 className="m-0 text-lg font-bold leading-[1.35] text-[var(--color-student-heading)]">
           Start a diagnostic
         </h2>
-        <p className="m-0 text-sm leading-[1.5] tracking-[0.28px] text-[var(--greyscale-700,#272835)]">
+        <p className="m-0 text-sm leading-[1.5] tracking-[0.28px] text-[var(--greyscale-500)]">
           Both are free. Pick the length that fits your schedule.
         </p>
       </div>
@@ -245,19 +240,19 @@ function FreePlanDiagnosticStartCards() {
           <div className="mb-2.5 flex items-center">
             <span className="text-lg font-bold leading-[1.35] text-[var(--primary)]">Mini</span>
           </div>
-          <h3 className="m-0 text-lg font-semibold leading-[1.4] tracking-[0.36px] text-[var(--greyscale-700,#272835)]">
+          <h3 className="m-0 text-lg font-semibold leading-[1.4] tracking-[0.36px] text-[var(--color-student-heading)]">
             Quick baseline
           </h3>
-          <p className="mt-1 text-base leading-[1.5] tracking-[0.32px] text-[var(--greyscale-700,#272835)]">
+          <p className="mt-1 text-base leading-[1.5] tracking-[0.32px] text-[var(--greyscale-500)]">
             See your weakest areas without committing to a full section.
           </p>
-          <div className="mt-[18px] flex flex-wrap items-center gap-[18px] text-sm text-[var(--greyscale-700,#272835)]">
+          <div className="mt-[18px] flex flex-wrap items-center gap-[18px] text-sm text-[var(--greyscale-500)]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="font-bold leading-[21px]">10</span>
+              <span className="font-bold leading-[21px] text-[var(--color-student-heading)]">10</span>
               <span className="tracking-[0.28px]">questions</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="font-bold leading-[21px]">~13</span>
+              <span className="font-bold leading-[21px] text-[var(--color-student-heading)]">~13</span>
               <span>min</span>
             </span>
             <span className="tracking-[0.28px]">Quick topic flags</span>
@@ -280,19 +275,19 @@ function FreePlanDiagnosticStartCards() {
               Recommended
             </span>
           </div>
-          <h3 className="m-0 text-lg font-semibold leading-[1.4] tracking-[0.36px] text-[var(--greyscale-700,#272835)]">
+          <h3 className="m-0 text-lg font-semibold leading-[1.4] tracking-[0.36px] text-[var(--color-student-heading)]">
             Deeper performance view
           </h3>
-          <p className="mt-1 text-base leading-[1.5] tracking-[0.32px] text-[var(--greyscale-700,#272835)]">
+          <p className="mt-1 text-base leading-[1.5] tracking-[0.32px] text-[var(--greyscale-500)]">
             Get a fuller breakdown of the areas costing you points.
           </p>
-          <div className="mt-[18px] flex flex-wrap items-center gap-[18px] text-sm text-[var(--greyscale-700,#272835)]">
+          <div className="mt-[18px] flex flex-wrap items-center gap-[18px] text-sm text-[var(--greyscale-500)]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="font-bold leading-[21px]">25</span>
+              <span className="font-bold leading-[21px] text-[var(--color-student-heading)]">25</span>
               <span className="tracking-[0.28px]">questions</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="font-bold leading-[21px]">~35</span>
+              <span className="font-bold leading-[21px] text-[var(--color-student-heading)]">~35</span>
               <span>min</span>
             </span>
             <span className="tracking-[0.28px]">Detailed breakdown</span>
@@ -399,7 +394,7 @@ function FreePlanContinueLearning() {
             <button
               key={module.id}
               type="button"
-              className="flex h-[52px] min-w-0 items-center gap-2.5 rounded-[10px] border border-[var(--greyscale-100)] bg-[var(--primary-0,#f3f7ff)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--primary-25)]"
+              className="flex h-[52px] min-w-0 items-center gap-2.5 rounded-[10px] border border-[var(--greyscale-100)] bg-[var(--primary-0)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--primary-25)]"
               onClick={() => openLockedContentModal("courses")}
             >
               <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[var(--primary-25)]">
@@ -471,8 +466,10 @@ function FreePlanTranscriptsBanner() {
         <MessageCircle className="size-5 text-[var(--primary)]" strokeWidth={2} aria-hidden />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="m-0 text-lg font-bold leading-[1.35] text-[#0e2a5c]">No session transcripts yet</p>
-        <p className="m-0 pt-0.5 text-sm leading-[1.5] tracking-[0.28px] text-[#4a5b78]">
+        <p className="m-0 text-lg font-bold leading-[1.35] text-[var(--color-student-heading)]">
+          No session transcripts yet
+        </p>
+        <p className="m-0 pt-0.5 text-sm leading-[1.5] tracking-[0.28px] text-[var(--greyscale-500)]">
           After each 1-on-1 session, your transcript and key takeaways show up here. Until then,
           browse real sessions from other students.
         </p>
@@ -481,7 +478,7 @@ function FreePlanTranscriptsBanner() {
         asChild
         className="h-10 shrink-0 rounded-[14px] border border-[var(--primary-border)] px-4 text-sm font-semibold tracking-[0.28px] shadow-[0px_1px_1px_rgba(13,13,18,0.06)]"
       >
-        <Link to={STUDENT_TUTORING_BOOK_HREF}>Book Your First Session</Link>
+        <Link to={STUDENT_TUTORING_SESSIONS_HREF}>Book Your First Session</Link>
       </Button>
     </section>
   )
@@ -496,23 +493,23 @@ function FreePlanDiagnosticHistoryRow({ attempt }: { attempt: GuestDiagnosticRes
       className="flex items-start gap-3 rounded-[14px] px-3 py-3 transition-colors hover:bg-[var(--greyscale-25)] sm:min-h-16 sm:items-center sm:justify-between sm:gap-5 sm:px-4 sm:py-3.5"
     >
       <div className="min-w-0 flex-1">
-        <p className="m-0 text-[15px] font-bold leading-6 text-[var(--greyscale-700,#272835)] sm:text-base">
+        <p className="m-0 text-[15px] font-bold leading-6 text-[var(--color-student-heading)] sm:text-base">
           {formatHistoryTitle(attempt)}
         </p>
-        <div className="mt-0.5 flex items-center gap-2 text-sm tracking-[0.28px] text-[var(--greyscale-700,#272835)]">
+        <div className="mt-0.5 flex items-center gap-2 text-sm tracking-[0.28px] text-[var(--greyscale-500)]">
           <Calendar className="size-3.5 shrink-0" aria-hidden />
           <time dateTime={attempt.completedAt}>{formatHistoryDateLabel(attempt.completedAt)}</time>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-3 sm:gap-5">
-        <span className="hidden h-6 items-center truncate rounded-full bg-[var(--primary-0,#f3f7ff)] px-[10px] py-[3px] text-xs font-bold tracking-[0.24px] text-[var(--greyscale-700,#272835)] sm:inline-flex">
+        <span className="hidden h-6 items-center truncate rounded-full bg-[var(--primary-0)] px-[10px] py-[3px] text-xs font-bold tracking-[0.24px] text-[var(--color-student-heading)] sm:inline-flex">
           {historyKindBadge(attempt)}
         </span>
         <div className="min-w-0 text-right">
-          <p className="m-0 text-[15px] font-semibold tracking-[0.32px] text-[var(--greyscale-700,#272835)] sm:text-base">
+          <p className="m-0 text-[15px] font-semibold tracking-[0.32px] text-[var(--color-student-heading)] sm:text-base">
             {attempt.scaledScoreLabel}
           </p>
-          <p className="m-0 text-sm tracking-[0.28px] text-[var(--greyscale-700,#272835)]">
+          <p className="m-0 text-sm tracking-[0.28px] text-[var(--greyscale-500)]">
             {attempt.correctCount} of {attempt.questionCount} correct
           </p>
         </div>
@@ -543,7 +540,7 @@ function FreePlanDiagnosticHistory() {
           Diagnostic history
         </h2>
         <div
-          className="inline-flex max-w-full flex-wrap gap-1 rounded-[14px] bg-[var(--primary-0,#f3f7ff)] p-1"
+          className="inline-flex max-w-full flex-wrap gap-1 rounded-[14px] bg-[var(--primary-0)] p-1"
           role="tablist"
           aria-label="Filter diagnostics"
         >
@@ -558,8 +555,8 @@ function FreePlanDiagnosticHistory() {
                 className={cn(
                   "min-h-8 rounded-[9px] px-2.5 text-xs font-semibold tracking-[0.24px] sm:min-h-9 sm:px-3.5 sm:text-sm sm:tracking-[0.28px]",
                   active
-                    ? "bg-[var(--greyscale-0)] text-[var(--greyscale-700,#272835)]"
-                    : "bg-transparent text-[var(--greyscale-700,#272835)]",
+                    ? "bg-[var(--greyscale-0)] text-[var(--color-student-heading)]"
+                    : "bg-transparent text-[var(--greyscale-500)]",
                 )}
                 onClick={() => setFilter(tab.id)}
               >
@@ -592,7 +589,7 @@ function FreePlanDashboard({ firstName }: FreePlanDashboardProps) {
     <div className="dashboard-page free-plan-dashboard flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <DashboardWelcomeHeading firstName={firstName} />
-        <p className="m-0 text-base leading-[1.5] tracking-[0.32px] text-[var(--greyscale-700,#272835)]">
+        <p className="m-0 text-base leading-[1.5] tracking-[0.32px] text-[var(--greyscale-500)]">
           Take a free diagnostic to see which question types are costing you the most points.
         </p>
       </div>

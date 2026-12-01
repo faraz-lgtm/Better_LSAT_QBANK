@@ -94,10 +94,6 @@ const FreeStrategyCallPage = lazyNamed(
   () => import("@/features/tutoring/pages/free-strategy-call-page"),
   "FreeStrategyCallPage",
 )
-const BookSessionsPage = lazyNamed(
-  () => import("@/features/tutoring/pages/book-sessions-page"),
-  "BookSessionsPage",
-)
 const AfterBookingSessionsPage = lazyNamed(
   () => import("@/features/tutoring/pages/after-booking-sessions-page"),
   "AfterBookingSessionsPage",
@@ -248,6 +244,14 @@ const SectionSessionPage = lazyNamed(
 const AdminDashboardPage = lazyNamed(
   () => import("@/features/admin/pages/admin-dashboard-page"),
   "AdminDashboardPage",
+)
+const AdminInsightsPage = lazyNamed(
+  () => import("@/features/admin/pages/admin-insights-page"),
+  "AdminInsightsPage",
+)
+const AdminStudentsPage = lazyNamed(
+  () => import("@/features/admin/pages/admin-students-page"),
+  "AdminStudentsPage",
 )
 const AdminTaxonomyPage = lazyNamed(
   () => import("@/features/admin/pages/admin-taxonomy-page"),
@@ -966,11 +970,7 @@ const router = createBrowserRouter([
           },
           {
             path: "tutoring/book",
-            element: (
-              <LazyPage>
-                <BookSessionsPage />
-              </LazyPage>
-            ),
+            element: <Navigate to="/app/tutoring/sessions" replace />,
           },
           {
             path: "tutoring/after-booking",
@@ -1318,6 +1318,22 @@ const router = createBrowserRouter([
             element: (
               <LazyPage>
                 <AdminDashboardPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: "insights",
+            element: (
+              <LazyPage>
+                <AdminInsightsPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: "students",
+            element: (
+              <LazyPage>
+                <AdminStudentsPage />
               </LazyPage>
             ),
           },

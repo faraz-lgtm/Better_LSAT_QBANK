@@ -34,6 +34,15 @@ booking to the deployed Supabase Edge Function.
 - The Amelia customer email must exactly match the email on the student's
   BetterLSAT profile. This is how the webhook associates an external booking
   with the signed-in student.
+- Amelia `bookingStart` / `bookingEnd` in API/webhook payloads are **WordPress
+  site wall times** (`America/Toronto` on old.betterlsat.com), not UTC. We
+  convert them with that site zone before storing `timestamptz`. (Zoom
+  `start_time` matches the Toronto interpretation.)
+- Do **not** re-apply the customer zone when converting `bookingStart`.
+- The customer's booking timezone is read from `bookings[].info` JSON
+  (`timeZone`, e.g. `Asia/Karachi`) and stored on `tutoring_sessions.timezone`
+  so My Sessions / Free Strategy Call **display** the same zone the student
+  picked when booking.
 - Make one test booking using a test BetterLSAT account. Confirm:
   1. Amelia sends the appointment email with a Zoom join link.
   2. `tutoring_sessions` has a row with `status = scheduled`.

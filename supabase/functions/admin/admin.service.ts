@@ -2,6 +2,8 @@ import { browserFacingSupabaseApiBaseUrl } from "../_shared/browser-facing-supab
 import { LESSON_IMAGES_BUCKET } from "../_shared/lesson-images.ts"
 import { QUESTION_EXPLANATION_VIDEOS_BUCKET } from "../_shared/question-explanation-videos.ts"
 import { coercePrepLessonType, isPrepLessonType, type PrepLessonType } from "../_shared/prep-lesson-type.ts"
+import { createStripeClient } from "../_shared/stripe-client.ts"
+import { parseStripeEnv } from "../_shared/stripe-env.ts"
 import type { AdminRepository, BulkImportTokenCourse as RepoBulkImportTokenCourse } from "./admin.repository.ts"
 import JSZip from "npm:jszip@3.10.1"
 import { XMLParser } from "npm:fast-xml-parser@4.5.0"
@@ -1045,6 +1047,181 @@ export function createAdminService(deps: { repository: AdminRepository }) {
     async getUserDetail(userId: string, targetUserId: string) {
       await requireAdmin(userId)
       return deps.repository.getUserDetail(targetUserId)
+    },
+
+    async listStudentRecords(userId: string) {
+      await requireAdmin(userId)
+      return deps.repository.listStudentRecords()
+    },
+
+    async getInsights(userId: string, range?: { from: string; to: string }) {
+      await requireAdmin(userId)
+      if (range?.from && range?.to) {
+        const fromMs = Date.parse(range.from)
+        const toMs = Date.parse(range.to)
+        if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) {
+          throw new Error("from and to must be valid ISO timestamps")
+        }
+        if (toMs < fromMs) throw new Error("to must be >= from")
+        const payload = await deps.repository.buildInsightsPayload({
+          from: new Date(fromMs).toISOString(),
+          to: new Date(toMs).toISOString(),
+        })
+        return {
+          computed_at: typeof payload.computed_at === "string" ? payload.computed_at : new Date().toISOString(),
+          timezone: typeof payload.timezone === "string" ? payload.timezone : "America/Toronto",
+          payload,
+        }
+      }
+      const row = await deps.repository.getLatestInsightsSnapshot()
+      if (!row) {
+        const recomputed = await deps.repository.recomputeInsightsSnapshot()
+        return recomputed
+      }
+      return row
+    },
+
+    async recomputeInsights(userId: string) {
+      await requireAdmin(userId)
+      return deps.repository.recomputeInsightsSnapshot()
+    },
+
+    /** Cron / secret-gated path (no admin user). */
+    async recomputeInsightsCron() {
+      return deps.repository.recomputeInsightsSnapshot()
+    },
+
+    async listStudentNotes(userId: string, studentUserId: string) {
+      await requireAdmin(userId)
+      return deps.repository.listStudentNotes(studentUserId)
+    },
+
+    async addStudentNote(userId: string, studentUserId: string, body: string) {
+      await requireAdmin(userId)
+      const trimmed = body.trim()
+      if (!trimmed) throw new Error("body is required")
+      return deps.repository.addStudentNote({
+        studentUserId,
+        authorAdminId: userId,
+        body: trimmed,
+      })
+    },
+
+    async deleteStudents(userId: string, studentUserIds: string[]) {
+      await requireAdmin(userId)
+      const unique = Array.from(new Set(studentUserIds.filter(Boolean)))
+      if (unique.length === 0) throw new Error("studentUserIds is required")
+      let deleted = 0
+      const errors: string[] = []
+      for (const id of unique) {
+        if (id === userId) {
+          errors.push(`${id}: cannot delete yourself`)
+          continue
+        }
+        const profile = await deps.repository.getStudentRole(id)
+        if (!profile) {
+          errors.push(`${id}: not found`)
+          continue
+        }
+        if (profile.role !== "student") {
+          errors.push(`${id}: only student accounts can be deleted here`)
+          continue
+        }
+        if (profile.deleted_at) {
+          deleted += 1
+          continue
+        }
+        try {
+          await deps.repository.softDeleteStudent(id)
+          deleted += 1
+        } catch (e) {
+          errors.push(`${id}: ${e instanceof Error ? e.message : "delete failed"}`)
+        }
+      }
+      return { deleted, errors }
+    },
+
+    async unsubscribeStudents(userId: string, studentUserIds: string[]) {
+      await requireAdmin(userId)
+      const unique = Array.from(new Set(studentUserIds.filter(Boolean)))
+      if (unique.length === 0) throw new Error("studentUserIds is required")
+
+      const env = parseStripeEnv(Deno.env.toObject())
+      if (!env) throw new Error("Stripe is not configured")
+      const stripe = createStripeClient({ getEnv: () => env })
+
+      const subs = await deps.repository.listActiveSubscriptionsForUsers(unique)
+      let unsubscribed = 0
+      const errors: string[] = []
+      const seen = new Set<string>()
+      for (const sub of subs) {
+        const stripeSubId = String(sub.stripe_subscription_id ?? "").trim()
+        if (!stripeSubId || seen.has(stripeSubId)) continue
+        seen.add(stripeSubId)
+        try {
+          await stripe.subscriptions.update(stripeSubId, { cancel_at_period_end: true })
+          await deps.repository.markSubscriptionCancelAtPeriodEnd(stripeSubId)
+          unsubscribed += 1
+        } catch (e) {
+          errors.push(`${stripeSubId}: ${e instanceof Error ? e.message : "unsubscribe failed"}`)
+        }
+      }
+      return { unsubscribed, skipped: Math.max(0, unique.length - seen.size), errors }
+    },
+
+    async impersonateStudent(
+      userId: string,
+      studentUserId: string,
+      options?: { userAgent?: string | null },
+    ) {
+      await requireAdmin(userId)
+      const targetId = studentUserId.trim()
+      if (!targetId) throw new Error("studentUserId is required")
+      if (targetId === userId) throw new Error("Cannot impersonate yourself")
+
+      const profile = await deps.repository.getImpersonationTargetProfile(targetId)
+      if (!profile) throw new Error("Student not found")
+      if (profile.deleted_at) throw new Error("Cannot impersonate a deleted student")
+      if (profile.role === "admin" || profile.role === "super_admin") {
+        throw new Error("Cannot impersonate an admin account")
+      }
+      if (profile.role !== "student") throw new Error("Only student accounts can be impersonated")
+      const email = typeof profile.email === "string" ? profile.email.trim() : ""
+      if (!email) throw new Error("Student email is required for impersonation")
+
+      const tokenHash = await deps.repository.generateMagicLinkTokenHash(email)
+      await deps.repository.insertImpersonationEvent({
+        adminUserId: userId,
+        studentUserId: targetId,
+        action: "start",
+        userAgent: options?.userAgent ?? null,
+      })
+
+      return {
+        tokenHash,
+        student: {
+          id: profile.id,
+          email,
+          full_name: profile.full_name?.trim() || email,
+        },
+      }
+    },
+
+    async endImpersonation(
+      userId: string,
+      studentUserId: string,
+      options?: { userAgent?: string | null },
+    ) {
+      await requireAdmin(userId)
+      const targetId = studentUserId.trim()
+      if (!targetId) throw new Error("studentUserId is required")
+      await deps.repository.insertImpersonationEvent({
+        adminUserId: userId,
+        studentUserId: targetId,
+        action: "end",
+        userAgent: options?.userAgent ?? null,
+      })
+      return { success: true }
     },
   }
 }

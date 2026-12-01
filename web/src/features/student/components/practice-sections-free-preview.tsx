@@ -35,7 +35,7 @@ function SectionsLockedStatusBadge({ onClick }: { onClick: () => void }) {
 }
 
 const freeSelectCardClassName =
-  "flex w-full min-w-0 flex-1 flex-col gap-[12px] rounded-[18px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] p-[24px] shadow-[0px_5px_5px_rgba(13,13,18,0.04),0px_4px_4px_rgba(13,13,18,0.02)]"
+  "flex w-full min-w-0 flex-1 flex-col gap-[12px] rounded-[18px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] p-[24px] shadow-[0px_5px_5px_rgba(13,13,18,0.04),0px_4px_4px_rgba(13,13,18,0.02)] dark:border-[var(--greyscale-300)]"
 
 function FreeLockedSelectField({
   label,
@@ -59,7 +59,7 @@ function FreeLockedSelectField({
       <button
         type="button"
         aria-label={label}
-        className="flex h-[52px] w-full items-center gap-2 overflow-hidden rounded-[16px] border border-[var(--greyscale-100)] bg-[var(--greyscale-25)] px-3 py-2 text-left text-base font-normal leading-[1.5] tracking-[0.32px] text-[var(--color-student-heading)] transition-colors hover:border-[color:var(--primary-100)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--primary)]/30"
+        className="flex h-[52px] w-full items-center gap-2 overflow-hidden rounded-[16px] border border-[var(--greyscale-100)] bg-[var(--greyscale-25)] px-3 py-2 text-left text-base font-normal leading-[1.5] tracking-[0.32px] text-[var(--color-student-heading)] transition-colors hover:border-[color:var(--primary-100)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--primary)]/30 dark:border-[var(--greyscale-300)]"
         onClick={onActivate}
       >
         <span className="min-w-0 flex-1 truncate">{displayValue}</span>
@@ -107,7 +107,7 @@ function FreeSectionStartCard({
   const copy = sectionCopy[sectionType]
 
   return (
-    <section className="flex w-full flex-col gap-[24px] rounded-[20px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] p-[24px]">
+    <section className="flex w-full flex-col gap-[24px] rounded-[20px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] p-[24px] dark:border-[var(--greyscale-300)]">
       <div className="flex items-center justify-between gap-[12px]">
         <div className="flex min-w-0 items-center gap-[12px]">
           <SectionInitialBadge section={sectionType} variant="compact" />

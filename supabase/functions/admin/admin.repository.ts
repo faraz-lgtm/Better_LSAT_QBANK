@@ -1645,6 +1645,146 @@ export function createAdminRepository(client: SupabaseClient) {
         tests: testsR.data ?? [],
       }
     },
+
+    async listStudentRecords() {
+      const { data, error } = await client.rpc("admin_list_student_records")
+      if (error) throw error
+      return Array.isArray(data) ? data : []
+    },
+
+    async getLatestInsightsSnapshot() {
+      const { data, error } = await client
+        .from("admin_insights_snapshots")
+        .select("id,computed_at,timezone,payload")
+        .order("computed_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+
+    async buildInsightsPayload(range: { from: string; to: string }) {
+      const { data, error } = await client.rpc("admin_build_insights_payload", {
+        p_from: range.from,
+        p_to: range.to,
+      })
+      if (error) throw error
+      return data as Record<string, unknown>
+    },
+
+    async recomputeInsightsSnapshot() {
+      const { data, error } = await client.rpc("admin_recompute_insights_snapshot")
+      if (error) throw error
+      return data
+    },
+
+    async listStudentNotes(studentUserId: string) {
+      const { data, error } = await client
+        .from("admin_student_notes")
+        .select("id,student_user_id,author_admin_id,body,created_at")
+        .eq("student_user_id", studentUserId)
+        .order("created_at", { ascending: false })
+        .limit(50)
+      if (error) throw error
+      return data ?? []
+    },
+
+    async addStudentNote(input: { studentUserId: string; authorAdminId: string; body: string }) {
+      const { data, error } = await client
+        .from("admin_student_notes")
+        .insert({
+          student_user_id: input.studentUserId,
+          author_admin_id: input.authorAdminId,
+          body: input.body,
+        })
+        .select("id,student_user_id,author_admin_id,body,created_at")
+        .single()
+      if (error) throw error
+      return data
+    },
+
+    async getStudentRole(studentUserId: string) {
+      const { data, error } = await client
+        .from("profiles")
+        .select("id,role,deleted_at")
+        .eq("id", studentUserId)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+
+    async getImpersonationTargetProfile(studentUserId: string) {
+      const { data, error } = await client
+        .from("profiles")
+        .select("id,email,full_name,role,deleted_at")
+        .eq("id", studentUserId)
+        .maybeSingle()
+      if (error) throw error
+      return data as {
+        id: string
+        email: string | null
+        full_name: string | null
+        role: string
+        deleted_at: string | null
+      } | null
+    },
+
+    async generateMagicLinkTokenHash(email: string): Promise<string> {
+      const { data, error } = await client.auth.admin.generateLink({
+        type: "magiclink",
+        email,
+      })
+      if (error) throw error
+      const props = data?.properties as { hashed_token?: string } | null | undefined
+      const tokenHash = typeof props?.hashed_token === "string" ? props.hashed_token.trim() : ""
+      if (!tokenHash) throw new Error("Failed to mint impersonation token")
+      return tokenHash
+    },
+
+    async insertImpersonationEvent(input: {
+      adminUserId: string
+      studentUserId: string
+      action: "start" | "end"
+      userAgent?: string | null
+    }) {
+      const { error } = await client.from("admin_impersonation_events").insert({
+        admin_user_id: input.adminUserId,
+        student_user_id: input.studentUserId,
+        action: input.action,
+        user_agent: input.userAgent?.trim() || null,
+      })
+      if (error) throw error
+    },
+
+    async softDeleteStudent(userId: string) {
+      const now = new Date().toISOString()
+      const { error: profileError } = await client.from("profiles").update({ deleted_at: now }).eq("id", userId)
+      if (profileError) throw profileError
+     const { error: banError } = await client.auth.admin.updateUserById(userId, { ban_duration: "876000h" })
+      if (banError) throw banError
+    },
+
+    async listActiveSubscriptionsForUsers(userIds: string[]) {
+      if (userIds.length === 0) return []
+      const { data, error } = await client
+        .from("billing_subscriptions")
+        .select("id,user_id,stripe_subscription_id,status,cancel_at_period_end")
+        .in("user_id", userIds)
+        .in("status", ["active", "trialing"])
+      if (error) throw error
+      return data ?? []
+    },
+
+    async markSubscriptionCancelAtPeriodEnd(stripeSubscriptionId: string) {
+      const { error } = await client
+        .from("billing_subscriptions")
+        .update({
+          cancel_at_period_end: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("stripe_subscription_id", stripeSubscriptionId)
+      if (error) throw error
+    },
   }
 }
 
