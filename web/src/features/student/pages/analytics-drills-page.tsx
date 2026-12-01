@@ -546,9 +546,10 @@ function AnalyticsDrillsPage() {
 
   if (limitFreeAccess) {
     return (
-      <StudentMain>
+      <StudentMain showLsacLicenseBanner>
         <AnalyticsInsightsFreePreview
           variant="drills"
+          mode={entitlement?.isLsacSetupRequired ? "lsac-setup" : "free"}
           onLockedAction={() => openLockedContentModal("drills")}
         />
       </StudentMain>

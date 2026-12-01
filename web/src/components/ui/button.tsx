@@ -13,6 +13,8 @@ const buttonVariants = cva(
           "text-white hover:text-white focus-visible:ring-0 disabled:opacity-100 [a]:hover:text-white",
         outline:
           "text-[var(--field-focus)] hover:text-white focus-visible:ring-0 disabled:opacity-100",
+        outlineStatic:
+          "!border !border-solid !border-[var(--greyscale-300)] !bg-[var(--greyscale-0)] text-[var(--primary)] hover:!border-[var(--greyscale-300)] hover:!bg-[var(--greyscale-0)] hover:!text-[var(--primary)] focus-visible:ring-0 disabled:opacity-100 [a]:hover:!text-[var(--primary)]",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -52,6 +54,16 @@ const buttonVariants = cva(
         variant: "outline",
         size: ["xs", "sm"],
         class: "ds-btn-outline-sm text-sm",
+      },
+      {
+        variant: "outlineStatic",
+        size: ["default", "lg"],
+        class: "ds-btn-outline-static",
+      },
+      {
+        variant: "outlineStatic",
+        size: ["xs", "sm"],
+        class: "ds-btn-outline-static text-sm",
       },
       {
         variant: "default",
