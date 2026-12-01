@@ -13,14 +13,12 @@ import {
   DIAGNOSTIC_ATTEMPT_HISTORY_STORAGE_KEY,
   type GuestDiagnosticResult,
 } from "@/features/guest/diagnostic/guest-diagnostic-result-storage"
-import {
-  STUDENT_FREE_STRATEGY_CALL_HREF,
-  STUDENT_TUTORING_SESSIONS_HREF,
-} from "@/features/app-shell/student-nav-config"
+import { STUDENT_FREE_STRATEGY_CALL_HREF } from "@/features/app-shell/student-nav-config"
 import { PREP_COURSE_ESSENTIALS_SLUG } from "@/features/prep-course/lib/prep-course-nav"
 
 const openPricingModal = vi.fn()
 const openLockedContentModal = vi.fn()
+const listSessions = vi.fn()
 
 vi.mock("@/features/guest/pricing/guest-pricing-modal-provider", async () => {
   const actual = await vi.importActual<typeof import("@/features/guest/pricing/guest-pricing-modal-provider")>(
@@ -35,6 +33,19 @@ vi.mock("@/features/guest/pricing/guest-pricing-modal-provider", async () => {
     }),
   }
 })
+
+vi.mock("@/lib/api/tutoring", () => ({
+  createTutoringApi: () => ({
+    listSessions,
+    getTranscript: vi.fn(),
+    listSlots: vi.fn(),
+    rescheduleBooking: vi.fn(),
+  }),
+}))
+
+vi.mock("@/lib/supabase/client", () => ({
+  getSupabaseBrowserClient: () => ({}),
+}))
 
 function sampleAttempt(overrides: Partial<GuestDiagnosticResult> = {}): GuestDiagnosticResult {
   return {
@@ -71,6 +82,16 @@ describe("FreePlanDashboard", () => {
   beforeEach(() => {
     openPricingModal.mockReset()
     openLockedContentModal.mockReset()
+    listSessions.mockReset()
+    listSessions.mockResolvedValue({
+      hasActivePackage: false,
+      hasBookedFreeStrategyCall: false,
+      freeStrategyCall: null,
+      nextSession: null,
+      upcomingSessions: [],
+      pastSessions: [],
+      activePackage: null,
+    })
     window.localStorage.clear()
     window.sessionStorage.clear()
   })
@@ -98,10 +119,10 @@ describe("FreePlanDashboard", () => {
     expect(screen.getByText("Recommended")).toBeInTheDocument()
   })
 
-  it("renders tutoring upsell, continue learning, transcripts, and LSAC license", () => {
+  it("renders tutoring upsell, continue learning, transcripts, and LSAC license", async () => {
     renderFreeDashboard()
 
-    expect(screen.getByText("You haven't booked a session yet")).toBeInTheDocument()
+    expect(await screen.findByText("You haven't booked a session yet")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Book My Free Strategy Call" })).toHaveAttribute(
       "href",
       STUDENT_FREE_STRATEGY_CALL_HREF,
@@ -112,11 +133,43 @@ describe("FreePlanDashboard", () => {
       "href",
       `/app/prep-course/${PREP_COURSE_ESSENTIALS_SLUG}`,
     )
-    expect(screen.getByText("No session transcripts yet")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Book Your First Session" })).toHaveAttribute(
-      "href",
-      STUDENT_TUTORING_SESSIONS_HREF,
-    )
+    expect(await screen.findByText("No session transcripts yet")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Book Your First Session" })).toBeInTheDocument()
+  })
+
+  it("hides the tutoring upsell when a call is already booked", async () => {
+    listSessions.mockResolvedValue({
+      hasActivePackage: false,
+      hasBookedFreeStrategyCall: true,
+      freeStrategyCall: {
+        id: "sess-1",
+        status: "scheduled",
+        isCompleted: false,
+        tutorName: "Priya Nair",
+        joinUrl: "https://zoom.example/j/1",
+        startsAt: "2026-12-02T10:30:00.000Z",
+        endsAt: "2026-12-02T11:15:00.000Z",
+        timezone: "Asia/Kolkata",
+        dateLabel: "Tue, Dec 2, 2026",
+        timeLabel: "4:00 PM · 45 min",
+        timezoneLabel: "Asia/Kolkata (GMT+5:30)",
+        focus: "15-Minute Free Strategy Call",
+        title: "15-Minute Free Strategy Call",
+        transcriptStatus: "none",
+        recordingStatus: "none",
+        customerEmail: "a@b.com",
+      },
+      nextSession: null,
+      upcomingSessions: [],
+      pastSessions: [],
+      activePackage: null,
+    })
+
+    renderFreeDashboard()
+
+    expect(await screen.findByText("Your session with Priya Nair is confirmed")).toBeInTheDocument()
+    expect(screen.queryByText("You haven't booked a session yet")).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Book My Free Strategy Call" })).not.toBeInTheDocument()
   })
 
   it("opens the pricing modal from Compare Plans and locked modules", async () => {

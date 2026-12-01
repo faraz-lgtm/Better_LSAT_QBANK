@@ -8,7 +8,7 @@ function LsacLicenseBanner({ className = "" }: { className?: string }) {
   return (
     <section
       className={cn(
-        "flex w-full flex-col gap-[18px] rounded-2xl border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] px-[22px] py-[18px] sm:flex-row sm:items-center",
+        "flex w-full flex-col gap-[18px] rounded-[16px] border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] px-[22px] py-[18px] sm:flex-row sm:items-center",
         className,
       )}
       data-testid="lsac-license-banner"
