@@ -54,10 +54,10 @@ describe("map-dashboard-stats", () => {
     expect(performance.practiceTestCount).toBe(2)
     expect(performance.metrics[0]).toEqual({ id: "best-score", label: "Best Score", value: "170" })
     expect(performance.metrics[1]).toEqual({ id: "avg-score", label: "Avg Score", value: "165" })
-    expect(performance.metrics.find((m) => m.id === "percentile")).toBeUndefined()
+    expect(performance.metrics[2]).toEqual({ id: "percentile", label: "Percentile", value: "85th" })
     expect(performance.metrics.find((m) => m.id === "avg-lr")?.value).toBe("-5")
     expect(performance.metrics.find((m) => m.id === "avg-rc")?.value).toBe("-3")
-    expect(performance.metrics).toHaveLength(4)
+    expect(performance.metrics).toHaveLength(5)
   })
 
   it("computes days until a planned test date", () => {
