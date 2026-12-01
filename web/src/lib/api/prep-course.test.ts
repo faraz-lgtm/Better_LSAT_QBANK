@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { FunctionsHttpError } from "@supabase/functions-js"
 import { describe, expect, it, vi } from "vitest"
 import { createPrepCourseApi } from "./prep-course"
 
@@ -135,6 +136,26 @@ describe("createPrepCourseApi", () => {
 
     expect(out.linkedQuestionRefs).toHaveLength(1)
     expect(out.activeDrillAttempt).toBeNull()
+  })
+
+  it("getLesson surfaces edge entitlement error body instead of generic non-2xx text", async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      data: null,
+      error: new FunctionsHttpError(
+        new Response(
+          JSON.stringify({
+            error: "Subscribe to access this prep course content",
+            reason: "PAYMENT_REQUIRED",
+          }),
+          { status: 403 },
+        ),
+      ),
+    })
+    const api = createPrepCourseApi(mockSupabase(invoke))
+
+    await expect(api.getLesson("prep-course", "locked-lesson")).rejects.toThrow(
+      "Subscribe to access this prep course content",
+    )
   })
 
   it("completeLesson POSTs courseSlug and lessonSlug", async () => {
