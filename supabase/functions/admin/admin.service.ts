@@ -1,5 +1,10 @@
 import { browserFacingSupabaseApiBaseUrl } from "../_shared/browser-facing-supabase-url.ts"
 import { LESSON_IMAGES_BUCKET } from "../_shared/lesson-images.ts"
+import {
+  AdminSendEmailError,
+  sendAdminEmail,
+  type AdminSendEmailResult,
+} from "../_shared/admin-send-email.ts"
 import { QUESTION_EXPLANATION_VIDEOS_BUCKET } from "../_shared/question-explanation-videos.ts"
 import { coercePrepLessonType, isPrepLessonType, type PrepLessonType } from "../_shared/prep-lesson-type.ts"
 import { createStripeClient } from "../_shared/stripe-client.ts"
@@ -391,7 +396,11 @@ function normalizeDryRunRows(
   return { previewRows, validRows, invalidCount }
 }
 
-export function createAdminService(deps: { repository: AdminRepository }) {
+export function createAdminService(deps: {
+  repository: AdminRepository
+  /** Injected for tests; defaults to MailerLite sendAdminEmail. */
+  sendAdminEmail?: typeof sendAdminEmail
+}) {
   async function requireAdmin(userId: string): Promise<void> {
     const role = await deps.repository.getProfileRole(userId)
     if (role !== "admin" && role !== "super_admin") throw new AuthorizationError("Admin access required")
@@ -1104,6 +1113,38 @@ export function createAdminService(deps: { repository: AdminRepository }) {
         studentUserId,
         authorAdminId: userId,
         body: trimmed,
+      })
+    },
+
+    /**
+     * Sends a one-off admin email to a student.
+     * Recipient email is taken from profiles (not the client) to prevent spoofing.
+     */
+    async sendStudentEmail(
+      userId: string,
+      input: { studentUserId: string; subject: string; htmlBody: string; fromEmail?: string | null },
+    ): Promise<AdminSendEmailResult> {
+      await requireAdmin(userId)
+      const studentUserId = input.studentUserId.trim()
+      if (!studentUserId) throw new AdminSendEmailError("studentUserId is required", 400)
+
+      const profile = await deps.repository.getImpersonationTargetProfile(studentUserId)
+      if (!profile) throw new AdminSendEmailError("Student not found", 404)
+      if (profile.deleted_at) throw new AdminSendEmailError("Cannot email a deleted student", 400)
+      if (profile.role !== "student") {
+        throw new AdminSendEmailError("Only student accounts can be emailed here", 400)
+      }
+
+      const toEmail = String(profile.email ?? "").trim()
+      if (!toEmail) throw new AdminSendEmailError("Student has no email on file", 400)
+
+      const send = deps.sendAdminEmail ?? sendAdminEmail
+      return await send({
+        toEmail,
+        toName: profile.full_name,
+        fromEmail: input.fromEmail,
+        subject: input.subject,
+        htmlBody: input.htmlBody,
       })
     },
 

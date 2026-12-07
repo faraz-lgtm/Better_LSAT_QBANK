@@ -11,6 +11,8 @@ import {
   YAxis,
 } from "recharts"
 
+import { AppToast } from "@/components/ui/app-toast"
+import { AdminEmailComposerModal } from "@/features/admin/components/admin-email-composer-modal"
 import {
   AdminStudentsFilterDropdown,
   type AdminStudentsFilterOption,
@@ -25,6 +27,7 @@ import {
   useAdminStudentRecords,
 } from "@/features/admin/hooks/use-admin-student-records"
 import { useAdminApi } from "@/features/admin/use-admin-api"
+import { useAppToast } from "@/hooks/use-app-toast"
 import type { AdminStudentRecord } from "@/lib/api/admin"
 import { startImpersonation } from "@/lib/auth/impersonation"
 
@@ -629,10 +632,13 @@ function AdminStudentsPage() {
 function StudentDetailDrawer({ row, onClose }: { row: AdminStudentRecord; onClose: () => void }) {
   const adminApi = useAdminApi()
   const navigate = useNavigate()
+  const { toast, showSuccess, dismiss } = useAppToast()
   const [notes, setNotes] = useState<Array<{ id: string; body: string; created_at: string }>>([])
   const [noteText, setNoteText] = useState("")
   const [busy, setBusy] = useState(false)
   const [viewAsBusy, setViewAsBusy] = useState(false)
+  const [emailOpen, setEmailOpen] = useState(false)
+  const [defaultFromEmail, setDefaultFromEmail] = useState("")
   const [msg, setMsg] = useState<string | null>(null)
 
   useEffect(() => {
@@ -653,6 +659,25 @@ function StudentDetailDrawer({ row, onClose }: { row: AdminStudentRecord; onClos
       alive = false
     }
   }, [adminApi, row.id])
+
+  useEffect(() => {
+    let alive = true
+    async function loadDefaults() {
+      if (!adminApi) return
+      try {
+        const defaults = await adminApi.getEmailSendDefaults()
+        if (!alive) return
+        setDefaultFromEmail(defaults.fromEmail)
+      } catch {
+        if (!alive) return
+        setDefaultFromEmail("")
+      }
+    }
+    void loadDefaults()
+    return () => {
+      alive = false
+    }
+  }, [adminApi])
 
   const chartData = useMemo(() => {
     const points: Array<{ label: string; score: number }> = []
@@ -689,7 +714,15 @@ function StudentDetailDrawer({ row, onClose }: { row: AdminStudentRecord; onClos
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-40 flex justify-end bg-black/30"
+      // Portaled email dialog clicks still bubble through the React tree; ignore
+      // backdrop dismiss while composing so Subject/body focus cannot close the drawer.
+      onClick={() => {
+        if (emailOpen) return
+        onClose()
+      }}
+    >
       <aside
         className="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
@@ -717,7 +750,11 @@ function StudentDetailDrawer({ row, onClose }: { row: AdminStudentRecord; onClos
         </div>
 
         <div className="flex flex-wrap gap-2 border-b border-[var(--border)] px-5 py-3">
-          <button type="button" className="admin-btn admin-btn-ghost !px-3 !py-1.5 !text-sm" disabled title="Coming soon">
+          <button
+            type="button"
+            className="admin-btn admin-btn-ghost !px-3 !py-1.5 !text-sm"
+            onClick={() => setEmailOpen(true)}
+          >
             Send email
           </button>
           <button
@@ -802,6 +839,22 @@ function StudentDetailDrawer({ row, onClose }: { row: AdminStudentRecord; onClos
           </ul>
         </div>
       </aside>
+
+      <AdminEmailComposerModal
+        isOpen={emailOpen}
+        onClose={() => setEmailOpen(false)}
+        recipient={{ id: row.id, name: row.full_name, email: row.email }}
+        defaultFromEmail={defaultFromEmail}
+        onSend={async (payload) => {
+          if (!adminApi) throw new Error("Admin API unavailable")
+          await adminApi.sendStudentEmail(payload)
+        }}
+        onSuccess={() => {
+          showSuccess(`Email sent to ${row.email}`)
+          setMsg(`Email sent to ${row.email}`)
+        }}
+      />
+      {toast ? <AppToast toast={toast} onDismiss={dismiss} /> : null}
     </div>
   )
 }

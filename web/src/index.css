@@ -5253,6 +5253,14 @@ html {
   counter-reset: lesson-section;
 }
 
+.admin-email-composer-editor p.is-editor-empty:first-child::before {
+  color: var(--text3, #9aa3b2);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
 .lesson-html-content {
   font-family: var(--sans);
   color: var(--color-student-heading);

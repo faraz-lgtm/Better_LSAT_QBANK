@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2"
+import { AdminSendEmailError } from "../_shared/admin-send-email.ts"
 import { coercePrepLessonType } from "../_shared/prep-lesson-type.ts"
 import { CORS_EDGE_NARROW, json } from "../_shared/edge-http.ts"
 import { createAdminRepository, createServiceRoleClient } from "./admin.repository.ts"
@@ -453,6 +454,38 @@ export async function handleAdminMicro(req: Request, slug: string): Promise<Resp
         return json({ error: "studentUserId and body are required" }, { status: 400 }, corsHeaders)
       }
       return json({ row: await service.addStudentNote(user.id, studentUserId, noteBody) }, {}, corsHeaders)
+    }
+    if (action === "admin-send-email") {
+      const studentUserId = readString(body, "studentUserId")
+      const subject = readString(body, "subject")
+      const htmlBody = readString(body, "htmlBody")
+      const fromEmail = readString(body, "fromEmail")
+      if (!studentUserId || !subject || htmlBody == null) {
+        return json(
+          { error: "studentUserId, subject, and htmlBody are required" },
+          { status: 400 },
+          corsHeaders,
+        )
+      }
+      try {
+        return json(
+          {
+            result: await service.sendStudentEmail(user.id, {
+              studentUserId,
+              subject,
+              htmlBody,
+              fromEmail,
+            }),
+          },
+          {},
+          corsHeaders,
+        )
+      } catch (error) {
+        if (error instanceof AdminSendEmailError) {
+          return json({ error: error.message }, { status: error.status }, corsHeaders)
+        }
+        throw error
+      }
     }
     if (action === "admin-delete-students") {
       const ids = body.studentUserIds

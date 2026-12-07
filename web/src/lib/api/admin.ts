@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { throwIfEdgeInvokeFailed } from "@/lib/api/edge-invoke-error"
+
 type InvokeOptions = Parameters<SupabaseClient["functions"]["invoke"]>[1]
 
 export type AdminQuestionType = {
@@ -794,6 +796,48 @@ export function createAdminApi(supabase: SupabaseClient) {
       })
       if (error) throw error
       return data?.row
+    },
+
+    async getEmailSendDefaults() {
+      const { data, error } = await invokeAdminFn<{
+        defaults: { fromEmail: string | null; fromName: string | null }
+      }>("admin-send-email", {
+        method: "POST",
+        body: { getDefaults: true },
+      })
+      if (error) await throwIfEdgeInvokeFailed(error)
+      return {
+        fromEmail: data?.defaults?.fromEmail?.trim() || "",
+        fromName: data?.defaults?.fromName?.trim() || "",
+      }
+    },
+
+    async sendStudentEmail(input: {
+      studentUserId: string
+      subject: string
+      htmlBody: string
+      /** When omitted/blank, MailerLite verified default is used server-side. */
+      fromEmail?: string
+    }) {
+      const fromEmail = input.fromEmail?.trim() || undefined
+      const { data, error } = await invokeAdminFn<{
+        result: {
+          ok: true
+          messageId: string | null
+          provider: string
+        }
+      }>("admin-send-email", {
+        method: "POST",
+        body: {
+          studentUserId: input.studentUserId,
+          subject: input.subject,
+          htmlBody: input.htmlBody,
+          ...(fromEmail ? { fromEmail } : {}),
+        },
+      })
+      if (error) await throwIfEdgeInvokeFailed(error)
+      if (!data?.result?.ok) throw new Error("Failed to send email")
+      return data.result
     },
 
     async deleteStudents(studentUserIds: string[]) {

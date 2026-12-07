@@ -409,6 +409,9 @@ verify_jwt = false
 [functions.admin-add-student-note]
 verify_jwt = false
 
+[functions.admin-send-email]
+verify_jwt = false
+
 [functions.admin-dashboard]
 verify_jwt = false
 

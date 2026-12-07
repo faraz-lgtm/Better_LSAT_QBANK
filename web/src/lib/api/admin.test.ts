@@ -89,4 +89,79 @@ describe("createAdminApi catalog queries", () => {
       headers: { Authorization: "Bearer t1" },
     })
   })
+
+  it("getEmailSendDefaults requests MailerLite sender defaults", async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      data: { defaults: { fromEmail: "hello@verified.test", fromName: "Better LSAT" } },
+      error: null,
+    })
+    const api = createAdminApi(mockSupabase(invoke))
+    await expect(api.getEmailSendDefaults()).resolves.toEqual({
+      fromEmail: "hello@verified.test",
+      fromName: "Better LSAT",
+    })
+    expect(invoke).toHaveBeenCalledWith("admin-send-email", {
+      method: "POST",
+      body: { getDefaults: true },
+      headers: { Authorization: "Bearer t1" },
+    })
+  })
+
+  it("sendStudentEmail posts from, subject, and html body", async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      data: {
+        result: {
+          ok: true,
+          messageId: "camp-1",
+          provider: "mailerlite",
+        },
+      },
+      error: null,
+    })
+    const api = createAdminApi(mockSupabase(invoke))
+    await expect(
+      api.sendStudentEmail({
+        studentUserId: "s1",
+        subject: "Hi",
+        htmlBody: "<p>Hello</p>",
+        fromEmail: "coach@betterlsat.test",
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      messageId: "camp-1",
+      provider: "mailerlite",
+    })
+    expect(invoke).toHaveBeenCalledWith("admin-send-email", {
+      method: "POST",
+      body: {
+        studentUserId: "s1",
+        subject: "Hi",
+        htmlBody: "<p>Hello</p>",
+        fromEmail: "coach@betterlsat.test",
+      },
+      headers: { Authorization: "Bearer t1" },
+    })
+  })
+
+  it("sendStudentEmail omits blank fromEmail so server uses MailerLite default", async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      data: { result: { ok: true, messageId: "camp-2", provider: "mailerlite" } },
+      error: null,
+    })
+    const api = createAdminApi(mockSupabase(invoke))
+    await api.sendStudentEmail({
+      studentUserId: "s1",
+      subject: "Hi",
+      htmlBody: "<p>Hello</p>",
+    })
+    expect(invoke).toHaveBeenCalledWith("admin-send-email", {
+      method: "POST",
+      body: {
+        studentUserId: "s1",
+        subject: "Hi",
+        htmlBody: "<p>Hello</p>",
+      },
+      headers: { Authorization: "Bearer t1" },
+    })
+  })
 })
