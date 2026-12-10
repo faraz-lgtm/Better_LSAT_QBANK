@@ -1,13 +1,13 @@
 import { useState } from "react"
-import { Calendar, Check, ChevronRight, Clock, Lock, MessageCircle } from "lucide-react"
+import { Calendar, Check, ChevronRight, Clock, Lock } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
-import {
-  STUDENT_FREE_STRATEGY_CALL_HREF,
-  STUDENT_TUTORING_SESSIONS_HREF,
-} from "@/features/app-shell/student-nav-config"
+import { STUDENT_FREE_STRATEGY_CALL_HREF } from "@/features/app-shell/student-nav-config"
 import { DashboardWelcomeHeading } from "@/features/dashboard/components/dashboard-welcome-heading"
+import { FreePlanSessionTranscriptsSlot } from "@/features/dashboard/components/free-plan-session-transcripts-slot"
+import { useFreePlanContinueLearning } from "@/features/dashboard/hooks/use-free-plan-continue-learning"
+import { useFreePlanTutoringSessions } from "@/features/dashboard/hooks/use-free-plan-tutoring-sessions"
 import {
   formatDiagnosticDateLabel,
   listDiagnosticHistory,
@@ -33,31 +33,11 @@ const LOCKED_STAT_CARDS = [
 ] as const
 
 const LOCKED_PERFORMANCE_METRICS = [
+  { id: "best-score", label: "Best Score", skeletonWidthClass: "w-10" },
   { id: "avg-score", label: "Avg Score", skeletonWidthClass: "w-10" },
   { id: "percentile", label: "Percentile", skeletonWidthClass: "w-10" },
   { id: "avg-lr", label: "Average LR", skeletonWidthClass: "w-10" },
   { id: "avg-rc", label: "Average RC", skeletonWidthClass: "w-10" },
-  { id: "questions-drilled", label: "Questions Drilled", skeletonWidthClass: "w-10" },
-  { id: "drilled-accuracy", label: "Drilled Accuracy", skeletonWidthClass: "w-10" },
-] as const
-
-const CONTINUE_LEARNING_MODULES = [
-  { id: "kickoff", title: "The Kickoff", kind: "progress" as const, lessonsDone: 0, lessonsTotal: 8 },
-  {
-    id: "anatomy",
-    title: "The Anatomy of an Argument",
-    kind: "progress" as const,
-    lessonsDone: 0,
-    lessonsTotal: 25,
-  },
-  { id: "language", title: "The LSAT Language", kind: "locked" as const, lessonsTotal: 24 },
-  { id: "diagramming", title: "Diagramming Mastery", kind: "locked" as const, lessonsTotal: 42 },
-  {
-    id: "informal",
-    title: "The Land of Informal Logic",
-    kind: "locked" as const,
-    lessonsTotal: 23,
-  },
 ] as const
 
 type HistoryFilter = "all" | "full" | "mini"
@@ -309,9 +289,13 @@ function FreePlanDiagnosticStartCards() {
 
 function FreePlanContinueLearning() {
   const { openLockedContentModal } = useGuestPricingModal()
+  const { view } = useFreePlanContinueLearning()
 
   return (
-    <section className="flex w-full flex-col gap-[18px] rounded-2xl border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] px-5 pb-[18px] pt-5">
+    <section
+      className="flex w-full flex-col gap-[18px] rounded-2xl border border-[var(--greyscale-100)] bg-[var(--greyscale-0)] px-5 pb-[18px] pt-5"
+      data-testid="free-plan-continue-learning"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="m-0 text-base font-semibold leading-[23.2px] text-[var(--color-student-heading)]">
@@ -321,41 +305,43 @@ function FreePlanContinueLearning() {
             NEW
           </span>
         </div>
-        <p className="m-0 text-xs leading-[17.4px] text-[var(--greyscale-500)]">
-          Not started yet · 36 hours total
-        </p>
+        <p className="m-0 text-xs leading-[17.4px] text-[var(--greyscale-500)]">{view.statusLabel}</p>
       </div>
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
-        <CourseProgressRing value={0} size="lg" />
+        <CourseProgressRing value={view.progressPercent} size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <p className="m-0 text-[17px] font-semibold leading-[24.65px] text-[var(--color-student-heading)]">
-              LSAT Essentials Course
+              {view.courseTitle}
             </p>
             <p className="m-0 text-xs leading-[17.4px] text-[var(--greyscale-500)]">
-              5 modules · 122 lessons
+              {view.moduleCount} modules · {view.lessonCount} lessons
             </p>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px]">
-            <span className="font-semibold text-[var(--color-student-heading)]">The Kickoff</span>
-            <ChevronRight className="size-3 shrink-0 text-[var(--greyscale-500)]" aria-hidden />
-            <span className="text-[var(--greyscale-500)]">
-              Start with:{" "}
-              <span className="font-semibold text-[var(--color-student-heading)]">
-                Welcome to the Arena
+          {view.focusModuleTitle && view.focusLessonTitle ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="font-semibold text-[var(--color-student-heading)]">{view.focusModuleTitle}</span>
+              <ChevronRight className="size-3 shrink-0 text-[var(--greyscale-500)]" aria-hidden />
+              <span className="text-[var(--greyscale-500)]">
+                {view.focusActionLabel}{" "}
+                <span className="font-semibold text-[var(--color-student-heading)]">
+                  {view.focusLessonTitle}
+                </span>
               </span>
-            </span>
-          </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-xs leading-[17.4px] text-[var(--greyscale-500)]">
-            <Clock className="size-[13px] shrink-0" aria-hidden />
-            First section takes about 36 min
-          </div>
+            </div>
+          ) : null}
+          {view.focusSectionMinutesLabel ? (
+            <div className="mt-1.5 flex items-center gap-1.5 text-xs leading-[17.4px] text-[var(--greyscale-500)]">
+              <Clock className="size-[13px] shrink-0" aria-hidden />
+              {view.focusSectionMinutesLabel}
+            </div>
+          ) : null}
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
           <Button asChild className="h-10 rounded-[14px] border border-[var(--primary-border)] px-4 text-sm font-semibold tracking-[0.28px] shadow-[0px_1px_1px_rgba(13,13,18,0.06)]">
             <Link to={PREP_COURSE_HREF}>
-              Start course
+              {view.ctaLabel}
               <ChevronRight className="size-4" aria-hidden />
             </Link>
           </Button>
@@ -369,7 +355,7 @@ function FreePlanContinueLearning() {
       </div>
 
       <div className="grid grid-cols-1 gap-2 border-t border-[var(--greyscale-100)] pt-3 sm:grid-cols-2 lg:grid-cols-5">
-        {CONTINUE_LEARNING_MODULES.map((module) => {
+        {view.modules.map((module) => {
           if (module.kind === "progress") {
             return (
               <Link
@@ -377,7 +363,7 @@ function FreePlanContinueLearning() {
                 to={PREP_COURSE_HREF}
                 className="flex h-[52px] min-w-0 items-center gap-2.5 rounded-[10px] border border-[var(--primary-25)] bg-[var(--greyscale-0)] px-3 py-2.5 transition-colors hover:bg-[var(--greyscale-25)]"
               >
-                <CourseProgressRing value={0} size="sm" />
+                <CourseProgressRing value={module.progressPercent} size="sm" />
                 <div className="min-w-0">
                   <p className="m-0 truncate text-xs font-semibold leading-[15px] text-[var(--color-student-heading)]">
                     {module.title}
@@ -444,7 +430,7 @@ function FreePlanLockedPerformanceOverview() {
         </p>
       </div>
 
-      <div className="mt-[18.75px] grid grid-cols-2 gap-px overflow-hidden bg-[var(--greyscale-100)] sm:grid-cols-3 xl:grid-cols-6">
+      <div className="mt-[18.75px] grid grid-cols-2 gap-px overflow-hidden bg-[var(--greyscale-100)] sm:grid-cols-3 lg:grid-cols-5">
         {LOCKED_PERFORMANCE_METRICS.map((metric) => (
           <div key={metric.id} className="flex min-w-0 flex-col gap-1.5 bg-[var(--greyscale-0)] p-4">
             <p className="m-0 text-xs tracking-[0.24px] text-[var(--greyscale-500)]">{metric.label}</p>
@@ -455,31 +441,6 @@ function FreePlanLockedPerformanceOverview() {
           </div>
         ))}
       </div>
-    </section>
-  )
-}
-
-function FreePlanTranscriptsBanner() {
-  return (
-    <section className="flex w-full flex-col gap-[18px] rounded-2xl border border-[var(--primary)] bg-[var(--greyscale-0)] px-[22px] py-[18px] shadow-[0px_5px_5px_rgba(13,13,18,0.04),0px_4px_4px_rgba(13,13,18,0.02)] sm:flex-row sm:items-center">
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-25)]">
-        <MessageCircle className="size-5 text-[var(--primary)]" strokeWidth={2} aria-hidden />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="m-0 text-lg font-bold leading-[1.35] text-[var(--color-student-heading)]">
-          No session transcripts yet
-        </p>
-        <p className="m-0 pt-0.5 text-sm leading-[1.5] tracking-[0.28px] text-[var(--greyscale-500)]">
-          After each 1-on-1 session, your transcript and key takeaways show up here. Until then,
-          browse real sessions from other students.
-        </p>
-      </div>
-      <Button
-        asChild
-        className="h-10 shrink-0 rounded-[14px] border border-[var(--primary-border)] px-4 text-sm font-semibold tracking-[0.28px] shadow-[0px_1px_1px_rgba(13,13,18,0.06)]"
-      >
-        <Link to={STUDENT_TUTORING_SESSIONS_HREF}>Book Your First Session</Link>
-      </Button>
     </section>
   )
 }
@@ -585,6 +546,8 @@ function FreePlanDiagnosticHistory() {
 }
 
 function FreePlanDashboard({ firstName }: FreePlanDashboardProps) {
+  const tutoring = useFreePlanTutoringSessions()
+
   return (
     <div className="dashboard-page free-plan-dashboard flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -595,12 +558,18 @@ function FreePlanDashboard({ firstName }: FreePlanDashboardProps) {
       </div>
 
       <FreePlanUpgradeBanner />
-      <FreePlanTutoringBanner />
+      {!tutoring.hasBookedCall ? <FreePlanTutoringBanner /> : null}
       <FreePlanDiagnosticStartCards />
       <FreePlanContinueLearning />
       <FreePlanLockedQuickStats />
       <FreePlanLockedPerformanceOverview />
-      <FreePlanTranscriptsBanner />
+      <FreePlanSessionTranscriptsSlot
+        loading={tutoring.loading}
+        booked={tutoring.booked}
+        transcript={tutoring.transcript}
+        api={tutoring.api}
+        onRescheduled={() => tutoring.refresh()}
+      />
       <FreePlanDiagnosticHistory />
     </div>
   )

@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { throwIfEdgeInvokeFailed } from "@/lib/api/edge-invoke-error"
+
 export type PrepCourse = {
   id: string
   slug: string
@@ -143,7 +145,7 @@ export function createPrepCourseApi(supabase: SupabaseClient) {
       const { data, error } = await invokePrepCourseFn<{ courses: PrepCourse[] }>(prepCourseGetName({}), {
         method: "GET",
       })
-      if (error) throw error
+      if (error) await throwIfEdgeInvokeFailed(error)
       return data?.courses ?? []
     },
 
@@ -168,7 +170,7 @@ export function createPrepCourseApi(supabase: SupabaseClient) {
           hydratedModuleIds?: string[]
           moduleStats?: PrepCourseModuleLessonStats[]
         }>(key, { method: "GET" })
-        if (error) throw error
+        if (error) await throwIfEdgeInvokeFailed(error)
         if (!data?.course) throw new Error("No course returned from prep-course")
         return data
       })().finally(() => {
@@ -187,7 +189,7 @@ export function createPrepCourseApi(supabase: SupabaseClient) {
         method: "POST",
         body: { courseSlug, lessonSlug },
       })
-      if (error) throw error
+      if (error) await throwIfEdgeInvokeFailed(error)
       return { completedLessonSlugs: data?.completedLessonSlugs ?? [] }
     },
 
@@ -200,7 +202,7 @@ export function createPrepCourseApi(supabase: SupabaseClient) {
         method: "POST",
         body: { courseSlug, bookmarkModuleId: moduleId, bookmarked },
       })
-      if (error) throw error
+      if (error) await throwIfEdgeInvokeFailed(error)
       return { bookmarks: data?.bookmarks ?? { moduleIds: [], lessonSlugs: [] } }
     },
 
@@ -213,7 +215,7 @@ export function createPrepCourseApi(supabase: SupabaseClient) {
         method: "POST",
         body: { courseSlug, bookmarkLessonSlug: lessonSlug, bookmarked },
       })
-      if (error) throw error
+      if (error) await throwIfEdgeInvokeFailed(error)
       return { bookmarks: data?.bookmarks ?? { moduleIds: [], lessonSlugs: [] } }
     },
 
@@ -234,7 +236,7 @@ export function createPrepCourseApi(supabase: SupabaseClient) {
         activeDrillAttempt?: PrepLessonActiveDrillAttempt | null
         bookmarks?: PrepCourseBookmarks
       }>(prepCourseGetName({ courseSlug, lessonSlug }), { method: "GET" })
-      if (error) throw error
+      if (error) await throwIfEdgeInvokeFailed(error)
       if (!data?.course || !data.lesson) throw new Error("No lesson returned from prep-course")
       return {
         course: data.course,
@@ -255,7 +257,7 @@ export function createPrepCourseApi(supabase: SupabaseClient) {
         method: "POST",
         body: { ...input },
       })
-      if (error) throw error
+      if (error) await throwIfEdgeInvokeFailed(error)
       if (!data?.course) throw new Error("No course returned from prep-course")
       return data.course
     },
@@ -276,7 +278,7 @@ export function createPrepCourseApi(supabase: SupabaseClient) {
         method: "POST",
         body: { ...input },
       })
-      if (error) throw error
+      if (error) await throwIfEdgeInvokeFailed(error)
       if (!data?.lesson) throw new Error("No lesson returned from prep-course")
       return data.lesson
     },

@@ -3583,6 +3583,53 @@ select.ds-input option {
   pointer-events: none;
 }
 
+/* Outline that keeps primary text/border — no fill flip on hover.
+   Uses greyscale-300 so the border stays visible when greyscale-0/100 match in dark mode. */
+.ds-btn-outline-static {
+  display: inline-flex;
+  height: 52px;
+  padding: 8px 16px;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--greyscale-300) !important;
+  background: var(--greyscale-0) !important;
+  color: var(--primary) !important;
+  box-shadow: var(--shadow-xsmall);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.ds-btn-outline-static:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--greyscale-300) !important;
+  background: var(--greyscale-0) !important;
+  color: var(--primary) !important;
+  box-shadow: var(--shadow-xsmall);
+}
+
+.ds-btn-outline-static:focus-visible {
+  outline: none;
+  border-color: var(--greyscale-300);
+  background: var(--greyscale-0);
+  color: var(--primary);
+  box-shadow: var(--btn-focus-ring);
+}
+
+.ds-btn-outline-static:disabled,
+.ds-btn-outline-static[aria-disabled="true"] {
+  border-color: var(--btn-disabled-border);
+  background: var(--btn-disabled-bg);
+  color: var(--greyscale-400);
+  box-shadow: none;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 /* Figma student sidebar menu (node 19484:36055) */
 .student-sidebar {
   display: flex;

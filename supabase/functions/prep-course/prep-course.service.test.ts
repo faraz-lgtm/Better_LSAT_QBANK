@@ -1112,6 +1112,13 @@ Deno.test('prep-course getLesson blocks unpaid students from Main Conclusion onw
     const freeAnatomyLesson = {
       ...lockedLesson,
       id: 'lesson-anatomy-free',
+      slug: 'the-basic-foundation-premises-and-conclusions',
+      title: 'The Basic Foundation: Premises & Conclusions',
+      sort_order: 2,
+    }
+    const freeSupportLesson = {
+      ...lockedLesson,
+      id: 'lesson-anatomy-support',
       slug: 'the-support-system',
       title: 'The "Support" System',
       sort_order: 4,
@@ -1137,6 +1144,7 @@ Deno.test('prep-course getLesson blocks unpaid students from Main Conclusion onw
         getPublishedLessonBySlug: async (_courseId, slug) => {
           if (slug === kickoffLesson.slug) return kickoffLesson
           if (slug === freeAnatomyLesson.slug) return freeAnatomyLesson
+          if (slug === freeSupportLesson.slug) return freeSupportLesson
           if (slug === laterLesson.slug) return laterLesson
           return null
         },
@@ -1172,7 +1180,7 @@ Deno.test('prep-course getLesson blocks unpaid students from Main Conclusion onw
                   title: 'General',
                   sort_order: 1,
                   duration_minutes: null,
-                  lessons: [freeAnatomyLesson, laterLesson],
+                  lessons: [freeAnatomyLesson, freeSupportLesson, laterLesson],
                 },
               ],
             },
@@ -1181,6 +1189,12 @@ Deno.test('prep-course getLesson blocks unpaid students from Main Conclusion onw
       }),
       hasActiveSubscription: async () => false,
     })
+    const foundationOut = await service.getLesson(
+      'user-1',
+      FREE_PREP_COURSE_SLUG,
+      'the-basic-foundation-premises-and-conclusions',
+    )
+    assertEquals(foundationOut.lesson.slug, 'the-basic-foundation-premises-and-conclusions')
     const freeOut = await service.getLesson('user-1', FREE_PREP_COURSE_SLUG, 'the-support-system')
     assertEquals(freeOut.lesson.slug, 'the-support-system')
     await assertRejects(

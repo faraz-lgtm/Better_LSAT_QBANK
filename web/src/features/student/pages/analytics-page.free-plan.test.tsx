@@ -74,17 +74,23 @@ describe("AnalyticsPage free plan", () => {
     entitlementMock.canAccessLsacContent = false
   })
 
-  it("shows Insights overview empty state without loading analytics bundle", () => {
+  it("shows Insights overview EXAMPLE stats and practice CTAs without loading analytics bundle", () => {
     renderOverview()
 
-    expect(screen.getByTestId("analytics-insights-free-preview")).toBeInTheDocument()
+    expect(screen.getByTestId("analytics-insights-free-preview")).toHaveAttribute(
+      "data-mode",
+      "free",
+    )
+    expect(screen.getByTestId("analytics-overview-example-stats")).toBeInTheDocument()
+    expect(screen.getByText("164")).toBeInTheDocument()
     expect(screen.getByText("Start practicing to see your data")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Take the Diagnostic Test" })).toBeInTheDocument()
+    expect(screen.getByTestId("lsac-license-banner")).toBeInTheDocument()
     expect(getPageBundle).not.toHaveBeenCalled()
     expect(openLockedContentModal).not.toHaveBeenCalled()
   })
 
-  it("shows the same Insights empty state for premium LSAC-setup users", () => {
+  it("shows Link LSAC CTA and EXAMPLE stats for premium LSAC-setup users", () => {
     entitlementMock.entitlement.accessState = "LSAC_REQUIRED"
     entitlementMock.entitlement.hasActiveCore = true
     entitlementMock.isPaymentRequired = false
@@ -93,7 +99,18 @@ describe("AnalyticsPage free plan", () => {
 
     renderOverview()
 
-    expect(screen.getByTestId("analytics-insights-free-preview")).toBeInTheDocument()
+    expect(screen.getByTestId("analytics-insights-free-preview")).toHaveAttribute(
+      "data-mode",
+      "lsac-setup",
+    )
+    expect(screen.getByTestId("analytics-overview-example-stats")).toBeInTheDocument()
+    expect(screen.getByText("164")).toBeInTheDocument()
+    expect(screen.getByText("Link your LSAC account to see your data")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Link LSAC account" })).toHaveAttribute(
+      "href",
+      "/app/lsac-link-step",
+    )
+    expect(screen.getByTestId("lsac-license-banner")).toBeInTheDocument()
     expect(getPageBundle).not.toHaveBeenCalled()
   })
 })
