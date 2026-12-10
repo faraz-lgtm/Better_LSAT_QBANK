@@ -8,6 +8,8 @@ import {
   formatDurationShort,
   resolveDrillLessonType,
   resolveLessonRowDisplay,
+  resolveLessonStatusMarkerVariant,
+  type LessonStatusMarkerVariant,
 } from "@/features/prep-course/lib/prep-course-format"
 import type { PrepLesson } from "@/lib/api/prep-course"
 import { cn } from "@/lib/utils"
@@ -58,7 +60,7 @@ function LessonStatusMarker({
   variant,
   surface = "list",
 }: {
-  variant: "complete" | "active" | "incomplete" | "locked"
+  variant: LessonStatusMarkerVariant
   surface?: "sidebar" | "list"
 }) {
   const markerSizeClass = "box-border size-6 shrink-0 rounded-full border"
@@ -163,13 +165,11 @@ function PrepCourseLessonSidebar({
                 ? "bg-[var(--primary-0)]"
                 : "bg-[var(--greyscale-25)]"
 
-            const markerVariant = isLocked
-              ? "locked"
-              : isActive
-                ? "active"
-                : isComplete
-                  ? "complete"
-                  : "incomplete"
+            const markerVariant = resolveLessonStatusMarkerVariant({
+              locked: isLocked,
+              completed: isComplete,
+              active: isActive,
+            })
 
             return (
               <li key={lesson.id}>

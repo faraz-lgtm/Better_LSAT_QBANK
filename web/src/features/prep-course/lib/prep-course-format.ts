@@ -93,6 +93,24 @@ export function lessonProgressPercent(completedCount: number, totalCount: number
   return Math.round((completedCount / totalCount) * 100)
 }
 
+export type LessonStatusMarkerVariant = "complete" | "active" | "incomplete" | "locked"
+
+/**
+ * Marker priority: locked > completed > active > incomplete.
+ * Completed must beat active so "Back to Course Module" (which sets activeLessonSlug)
+ * still shows the blue check instead of an empty circle.
+ */
+export function resolveLessonStatusMarkerVariant(opts: {
+  locked?: boolean
+  completed?: boolean
+  active?: boolean
+}): LessonStatusMarkerVariant {
+  if (opts.locked) return "locked"
+  if (opts.completed) return "complete"
+  if (opts.active) return "active"
+  return "incomplete"
+}
+
 /** Figma course modules sidebar — right-side status chip */
 export function moduleStatusLabel(completedCount: number, lessonCount: number): string | null {
   if (lessonCount <= 0) return "Not Started"

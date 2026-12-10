@@ -7,7 +7,11 @@ import {
 } from "@/features/prep-course/components/prep-course-figma-icons"
 import { PrepCourseLessonTypeIcon } from "@/features/prep-course/components/prep-course-lesson-type-icon"
 import { LessonStatusMarker } from "@/features/prep-course/components/prep-course-lesson-sidebar"
-import { lessonMetaLine, resolveLessonRowDisplay } from "@/features/prep-course/lib/prep-course-format"
+import {
+  lessonMetaLine,
+  resolveLessonRowDisplay,
+  resolveLessonStatusMarkerVariant,
+} from "@/features/prep-course/lib/prep-course-format"
 import type { PrepCourse, PrepLesson } from "@/lib/api/prep-course"
 import { cn } from "@/lib/utils"
 
@@ -33,7 +37,7 @@ function PrepCourseLessonRow({
   onToggleBookmark,
 }: PrepCourseLessonRowProps) {
   const href = `/app/prep-course/${course.slug}/${lesson.slug}`
-  const markerVariant = locked ? "locked" : active ? "active" : completed ? "complete" : "incomplete"
+  const markerVariant = resolveLessonStatusMarkerVariant({ locked, completed, active })
   const { title, iconType, subtitle } = resolveLessonRowDisplay(lesson)
   const durationMeta = lessonMetaLine(lesson)
 

@@ -10,6 +10,7 @@ import {
   nextLessonSlug,
   prepCourseDisplayTitle,
   resolveLessonRowDisplay,
+  resolveLessonStatusMarkerVariant,
   normalizeCurriculum,
   shouldFlattenModuleSections,
 } from "./prep-course-format"
@@ -184,6 +185,16 @@ describe("prep-course-format curriculum helpers", () => {
     expect(countCompletedLessons(lessons, ["intro"])).toBe(1)
     expect(lessonProgressPercent(1, 2)).toBe(50)
     expect(lessonProgressPercent(0, 0)).toBe(0)
+  })
+
+  it("resolveLessonStatusMarkerVariant prefers completed over active", () => {
+    expect(resolveLessonStatusMarkerVariant({ completed: true, active: true })).toBe("complete")
+    expect(resolveLessonStatusMarkerVariant({ completed: false, active: true })).toBe("active")
+    expect(resolveLessonStatusMarkerVariant({ completed: true, active: false })).toBe("complete")
+    expect(resolveLessonStatusMarkerVariant({})).toBe("incomplete")
+    expect(resolveLessonStatusMarkerVariant({ locked: true, completed: true, active: true })).toBe(
+      "locked",
+    )
   })
 })
 
