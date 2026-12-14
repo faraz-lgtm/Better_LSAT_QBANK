@@ -14,6 +14,7 @@ import {
   formatRemainingHoursLabel,
   incompleteDurationMinutes,
   lessonProgressPercent,
+  nextCurriculumLessonSlug,
   nextLessonSlug,
   normalizeCurriculum,
   prepCourseDisplayTitle,
@@ -379,7 +380,10 @@ function PrepCourseLessonPage() {
         course_slug: course.slug,
       })
       setCompletedLessonSlugs(new Set(slugs))
-      const nextSlug = nextLessonSlug(lessons, lesson.slug)
+      // Use curriculum order (module → section → lesson). Flat `lessons` from the
+      // outline RPC can interleave modules by per-module sort_order and falsely
+      // treat the next free Kickoff lesson as a locked later-module lesson.
+      const nextSlug = nextCurriculumLessonSlug(curriculum, lesson.slug)
       if (nextSlug && isPrepCourseLessonLockedForFreePlan(curriculum, course.slug, nextSlug, limitFreeAccess)) {
         openLockedContentModal("courses")
         return

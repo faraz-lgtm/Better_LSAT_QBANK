@@ -83,6 +83,38 @@ export function prevLessonSlug(lessons: PrepLesson[], currentSlug: string): stri
   return lessons[idx - 1]?.slug ?? null
 }
 
+/**
+ * Course-wide lesson order: module → section → lesson (by sort_order).
+ * Prefer this over the outline RPC's flat `lessons` list, which historically
+ * ordered only by per-module lesson.sort_order and interleaved modules.
+ */
+export function flattenCurriculumLessons(curriculum: PrepCourseCurriculum): PrepLesson[] {
+  const modules = [...curriculum.modules].sort((a, b) => a.sort_order - b.sort_order)
+  const out: PrepLesson[] = []
+  for (const mod of modules) {
+    const sections = [...mod.sections].sort((a, b) => a.sort_order - b.sort_order)
+    for (const section of sections) {
+      const lessons = [...section.lessons].sort((a, b) => a.sort_order - b.sort_order)
+      out.push(...lessons)
+    }
+  }
+  return out
+}
+
+export function nextCurriculumLessonSlug(
+  curriculum: PrepCourseCurriculum,
+  currentSlug: string,
+): string | null {
+  return nextLessonSlug(flattenCurriculumLessons(curriculum), currentSlug)
+}
+
+export function prevCurriculumLessonSlug(
+  curriculum: PrepCourseCurriculum,
+  currentSlug: string,
+): string | null {
+  return prevLessonSlug(flattenCurriculumLessons(curriculum), currentSlug)
+}
+
 export function countCompletedLessons(lessons: PrepLesson[], completedSlugs: Set<string> | string[]): number {
   const completed = completedSlugs instanceof Set ? completedSlugs : new Set(completedSlugs)
   return lessons.filter((l) => completed.has(l.slug)).length

@@ -13,6 +13,7 @@ import {
   isPrepCourseSectionLockedForFreePlan,
   shouldLimitFreePrepCourseAccess,
 } from "./prep-course-free-access"
+import { nextCurriculumLessonSlug } from "./prep-course-format"
 import { PREP_COURSE_ESSENTIALS_SLUG } from "./prep-course-nav"
 import type { PrepCourseCurriculum } from "@/lib/api/prep-course"
 
@@ -59,7 +60,10 @@ function essentialsCurriculum(): PrepCourseCurriculum {
             title: "General",
             sort_order: 1,
             duration_minutes: null,
-            lessons: [lesson("l1", "welcome-to-the-arena", "Welcome to the Arena", 1)],
+            lessons: [
+              lesson("l1", "welcome-to-the-arena", "Welcome to the Arena", 1),
+              lesson("l1b", "the-marathon-and-the-shortcut", "The Marathon & The Shortcut", 2),
+            ],
           },
         ],
       },
@@ -87,6 +91,23 @@ function essentialsCurriculum(): PrepCourseCurriculum {
               ),
               lesson("l5", "building-the-ladder-sub-conclusions", "Building the Ladder: Sub-Conclusions", 10),
             ],
+          },
+        ],
+      },
+      {
+        id: "grammar",
+        course_id: "c1",
+        title: "Practical Grammar",
+        sort_order: 3,
+        duration_minutes: null,
+        sections: [
+          {
+            id: "s3",
+            module_id: "grammar",
+            title: "General",
+            sort_order: 1,
+            duration_minutes: null,
+            lessons: [lesson("l6", "claims-subjects-predicates", "Claims: Subjects & Predicates", 1)],
           },
         ],
       },
@@ -257,5 +278,33 @@ describe("prep-course free access", () => {
     expect(lockedSlugs.has("the-support-system")).toBe(false)
     expect(lockedSlugs.has(FREE_ANATOMY_FIRST_LOCKED_LESSON_SLUG)).toBe(true)
     expect(lockedSlugs.has("building-the-ladder-sub-conclusions")).toBe(true)
+  })
+
+  it("Mark Complete next uses curriculum order so free Kickoff continue is not paywalled", () => {
+    const curriculum = essentialsCurriculum()
+    const nextAfterWelcome = nextCurriculumLessonSlug(curriculum, "welcome-to-the-arena")
+    expect(nextAfterWelcome).toBe("the-marathon-and-the-shortcut")
+    expect(
+      isPrepCourseLessonLockedForFreePlan(
+        curriculum,
+        PREP_COURSE_ESSENTIALS_SLUG,
+        nextAfterWelcome!,
+        true,
+      ),
+    ).toBe(false)
+
+    const nextAfterLastFree = nextCurriculumLessonSlug(
+      curriculum,
+      "active-drill-neurochemical-imbalances",
+    )
+    expect(nextAfterLastFree).toBe(FREE_ANATOMY_FIRST_LOCKED_LESSON_SLUG)
+    expect(
+      isPrepCourseLessonLockedForFreePlan(
+        curriculum,
+        PREP_COURSE_ESSENTIALS_SLUG,
+        nextAfterLastFree!,
+        true,
+      ),
+    ).toBe(true)
   })
 })

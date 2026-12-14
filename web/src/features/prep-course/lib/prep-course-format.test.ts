@@ -4,15 +4,19 @@ import {
   countCompletedLessons,
   curriculumStats,
   findLessonLocation,
+  flattenCurriculumLessons,
   isResolvedAdaptiveDrillLesson,
   lessonProgressPercent,
   lessonRowSubtitle,
+  nextCurriculumLessonSlug,
   nextLessonSlug,
   prepCourseDisplayTitle,
+  prevCurriculumLessonSlug,
   resolveLessonRowDisplay,
   normalizeCurriculum,
   shouldFlattenModuleSections,
 } from "./prep-course-format"
+import type { PrepCourseCurriculum } from "@/lib/api/prep-course"
 import type { PrepLesson } from "@/lib/api/prep-course"
 
 const baseLesson: PrepLesson = {
@@ -218,5 +222,70 @@ describe("prepCourseDisplayTitle", () => {
     expect(nextLessonSlug(lessons, "intro")).toBe("two")
     expect(nextLessonSlug(lessons, "three")).toBeNull()
     expect(nextLessonSlug(lessons, "missing")).toBeNull()
+  })
+
+  it("nextCurriculumLessonSlug follows module → section → lesson order, not interleaved sort_order", () => {
+    const curriculum: PrepCourseCurriculum = {
+      modules: [
+        {
+          id: "kickoff",
+          course_id: "c1",
+          title: "The Kickoff",
+          sort_order: 1,
+          duration_minutes: null,
+          sections: [
+            {
+              id: "s1",
+              module_id: "kickoff",
+              title: "General",
+              sort_order: 1,
+              duration_minutes: null,
+              lessons: [
+                { ...baseLesson, id: "k1", slug: "welcome-to-the-arena", sort_order: 1 },
+                { ...baseLesson, id: "k2", slug: "the-marathon-and-the-shortcut", sort_order: 2 },
+              ],
+            },
+          ],
+        },
+        {
+          id: "grammar",
+          course_id: "c1",
+          title: "Practical Grammar",
+          sort_order: 3,
+          duration_minutes: null,
+          sections: [
+            {
+              id: "s3",
+              module_id: "grammar",
+              title: "General",
+              sort_order: 1,
+              duration_minutes: null,
+              lessons: [{ ...baseLesson, id: "g1", slug: "claims-subjects-predicates", sort_order: 1 }],
+            },
+          ],
+        },
+      ],
+    }
+
+    // Flat list ordered only by lesson.sort_order would wrongly put grammar L1 after kickoff L1.
+    const interleavedBySortOrder = [
+      curriculum.modules[0]!.sections[0]!.lessons[0]!,
+      curriculum.modules[1]!.sections[0]!.lessons[0]!,
+      curriculum.modules[0]!.sections[0]!.lessons[1]!,
+    ]
+    expect(nextLessonSlug(interleavedBySortOrder, "welcome-to-the-arena")).toBe("claims-subjects-predicates")
+
+    expect(flattenCurriculumLessons(curriculum).map((l) => l.slug)).toEqual([
+      "welcome-to-the-arena",
+      "the-marathon-and-the-shortcut",
+      "claims-subjects-predicates",
+    ])
+    expect(nextCurriculumLessonSlug(curriculum, "welcome-to-the-arena")).toBe(
+      "the-marathon-and-the-shortcut",
+    )
+    expect(prevCurriculumLessonSlug(curriculum, "claims-subjects-predicates")).toBe(
+      "the-marathon-and-the-shortcut",
+    )
+    expect(nextCurriculumLessonSlug(curriculum, "claims-subjects-predicates")).toBeNull()
   })
 })
